@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Anton } from 'next/font/google'
 import {
-  TbChevronDown, TbUser, TbLock, TbPencilMinus, TbMail, TbKey, TbShield, TbMessage, TbTrash, TbLogout,
+  TbChevronDown, TbPencilMinus, TbMail, TbKey, TbShield, TbMessage, TbTrash, TbLogout,
 } from 'react-icons/tb'
 import { createClient } from '@/lib/supabase/client'
 import UserAvatar from './UserAvatar'
@@ -51,7 +51,7 @@ const styleLigne: React.CSSProperties = {
 }
 
 /**
- * Bandeau du haut : à gauche l'avatar et le pseudo (menu « Mon profil », « Mon compte », déconnexion),
+ * Bandeau du haut : à gauche l'avatar et le pseudo (menu « Mon compte » avec la déconnexion),
  * au centre le nom du site, à droite les notifications et les préférences.
  * Il reste toujours affiché, même quand on fait défiler la page.
  */
@@ -60,7 +60,6 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
   const [joueur, setJoueur] = useState(joueurAuDepart)
   const [recu, setRecu] = useState(JSON.stringify(joueurAuDepart))
   const [menu, setMenu] = useState(false)
-  const [compte, setCompte] = useState(false)
   const [pageDuMenu, setPageDuMenu] = useState(pathname)
 
   // Le serveur envoie des informations à jour après un changement (pseudo, avatar…)
@@ -115,7 +114,6 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
 
   function basculerMenu() {
     if (!menu) {
-      setCompte(pathname.startsWith('/compte') || pathname === '/contact')
       window.dispatchEvent(new Event('panneau-ouvert-menu'))
     }
     setMenu(!menu)
@@ -233,30 +231,20 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
               padding: 6,
             }}
           >
-            <Link href="/profile" onClick={() => setMenu(false)} style={styleLigne}>
-              <TbUser size={19} color="#9fb0c9" />
-              Mon profil
-            </Link>
-            <button type="button" aria-expanded={compte} onClick={() => setCompte(!compte)} style={styleLigne}>
-              <TbLock size={19} color="#9fb0c9" />
-              <span style={{ flex: 1 }}>Mon compte</span>
-              <TbChevronDown size={17} color="#9fb0c9" style={{ transform: compte ? 'rotate(180deg)' : undefined }} />
-            </button>
-            {compte && (
-              <div style={{ marginLeft: 18, borderLeft: '1px solid #33415a', paddingLeft: 6 }}>
-                {MON_COMPTE.map(({ href, label, Icon, rouge }) => (
-                  <Link
-                    key={href}
-                    href={href}
-                    onClick={() => setMenu(false)}
-                    style={{ ...styleLigne, fontWeight: 400, padding: '10px', color: rouge ? '#ff8a80' : 'white' }}
-                  >
-                    <Icon size={18} color={rouge ? '#ff8a80' : '#9fb0c9'} />
-                    {label}
-                  </Link>
-                ))}
-              </div>
-            )}
+            <p style={{ margin: 0, padding: '8px 10px 6px', fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: '#9fb0c9' }}>
+              Mon compte
+            </p>
+            {MON_COMPTE.map(({ href, label, Icon, rouge }) => (
+              <Link
+                key={href}
+                href={href}
+                onClick={() => setMenu(false)}
+                style={{ ...styleLigne, fontWeight: 400, color: rouge ? '#ff8a80' : 'white' }}
+              >
+                <Icon size={18} color={rouge ? '#ff8a80' : '#9fb0c9'} />
+                {label}
+              </Link>
+            ))}
             <form action="/auth/logout" method="post" style={{ borderTop: '1px solid #33415a', marginTop: 4, padding: '10px 4px 4px' }}>
               <button
                 type="submit"

@@ -3,13 +3,14 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { TbHome, TbBallAmericanFootball, TbTrophy, TbUsers, TbArrowUp } from 'react-icons/tb'
+import { TbHome, TbBallAmericanFootball, TbTrophy, TbUser, TbUsers, TbArrowUp } from 'react-icons/tb'
 
 const items = [
   { href: '/', label: 'Accueil', Icon: TbHome },
   { href: '/pronostics', label: 'Pronostics', Icon: TbBallAmericanFootball },
   { href: '/leagues', label: 'Ligues', Icon: TbUsers },
   { href: '/classement', label: 'Classement', Icon: TbTrophy },
+  { href: '/profile', label: 'Profil', Icon: TbUser },
 ]
 
 // Réglages du menu escamotable (validés le 27/11/2026)

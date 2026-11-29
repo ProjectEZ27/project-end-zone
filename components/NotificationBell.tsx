@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { TbBell, TbClock, TbTrophy, TbUsers, TbPhoto, TbSpeakerphone, TbGavel, TbFilter, TbChecks, TbCheck } from 'react-icons/tb'
+import { TbBell, TbClock, TbTrophy, TbUsers, TbPhoto, TbSpeakerphone, TbGavel, TbFilter, TbChecks, TbCheck, TbTrash, TbX } from 'react-icons/tb'
 
 type Notif = {
   id: number
@@ -54,6 +54,19 @@ const boutonIcone: React.CSSProperties = {
   fontSize: 12,
 }
 
+const choixMenu: React.CSSProperties = {
+  display: 'block',
+  width: '100%',
+  textAlign: 'left',
+  background: 'none',
+  border: 'none',
+  borderRadius: 6,
+  padding: '10px 10px',
+  fontSize: 13,
+  color: '#d5deee',
+  cursor: 'pointer',
+}
+
 export default function NotificationBell() {
   const supabase = createClient()
   const router = useRouter()
@@ -63,6 +76,8 @@ export default function NotificationBell() {
   const [ouvert, setOuvert] = useState(false)
   const [filtre, setFiltre] = useState('all')
   const [menuOuvert, setMenuOuvert] = useState(false)
+  const [corbeille, setCorbeille] = useState<'choix' | 'confirmation' | null>(null)
+  const [erreur, setErreur] = useState(false)
 
   // Un seul panneau à la fois : ouvrir la cloche ferme les préférences, et inversement
   useEffect(() => {
@@ -92,6 +107,7 @@ export default function NotificationBell() {
       const { data } = await supabase
         .from('notifications')
         .select('id, type, titre, message, lien, lu, created_at')
+        .eq('effacee', false)
         .order('created_at', { ascending: false })
         .limit(50)
       if (!actif) return
@@ -108,6 +124,8 @@ export default function NotificationBell() {
 
   const nonLues = notifs.filter((n) => !n.lu).length
   const visibles = notifs.filter((n) => filtre === 'all' || n.type === filtre)
+  const nomFiltre = filtre === 'all' ? null : CATEGORIES[filtre]?.label
+  const aDesLues = visibles.some((n) => n.lu)
 
   async function ouvrirNotif(n: Notif) {
     if (!n.lu) {
@@ -127,6 +145,42 @@ export default function NotificationBell() {
     await supabase.from('notifications').update({ lu: true }).in('id', ids)
   }
 
+  // Effacer = masquer. La ligne reste dans la base, sinon un rappel déjà effacé serait recréé.
+  async function effacerUne(n: Notif) {
+    setErreur(false)
+    setNotifs((liste) => liste.filter((x) => x.id !== n.id))
+    const { error } = await supabase.from('notifications').update({ effacee: true }).eq('id', n.id)
+    if (error) {
+      setNotifs((liste) =>
+        [...liste.filter((x) => x.id !== n.id), n].sort((a, b) => b.created_at.localeCompare(a.created_at))
+      )
+      setErreur(true)
+    }
+  }
+
+  // Si un filtre est actif, seules les notifications de cette catégorie sont effacées
+  async function effacerPlusieurs(seulementLues: boolean) {
+    if (!userId) return
+    setCorbeille(null)
+    setErreur(false)
+    const avant = notifs
+    setNotifs((liste) =>
+      liste.filter((n) => !((filtre === 'all' || n.type === filtre) && (!seulementLues || n.lu)))
+    )
+    let requete = supabase
+      .from('notifications')
+      .update({ effacee: true })
+      .eq('user_id', userId)
+      .eq('effacee', false)
+    if (filtre !== 'all') requete = requete.eq('type', filtre)
+    if (seulementLues) requete = requete.eq('lu', true)
+    const { error } = await requete
+    if (error) {
+      setNotifs(avant)
+      setErreur(true)
+    }
+  }
+
   return (
     <>
       {ouvert && (
@@ -139,7 +193,12 @@ export default function NotificationBell() {
       <button
         type="button"
         aria-label={`Notifications${nonLues > 0 ? ` (${nonLues} non lues)` : ''}`}
-        onClick={() => setOuvert((o) => !o)}
+        onClick={() => {
+          setMenuOuvert(false)
+          setCorbeille(null)
+          setErreur(false)
+          setOuvert((o) => !o)
+        }}
         style={{
           position: 'absolute',
           top: 8,
@@ -195,7 +254,7 @@ export default function NotificationBell() {
             marginLeft: 'auto',
             maxWidth: 380,
             maxHeight: '70vh',
-            minHeight: menuOuvert ? 300 : undefined,
+            minHeight: menuOuvert ? 300 : corbeille ? 190 : undefined,
             overflowY: 'auto',
             zIndex: 199,
             background: '#16233F',
@@ -219,7 +278,10 @@ export default function NotificationBell() {
               <button
                 type="button"
                 aria-label="Filtrer par catégorie"
-                onClick={() => setMenuOuvert((m) => !m)}
+                onClick={() => {
+                  setCorbeille(null)
+                  setMenuOuvert((m) => !m)
+                }}
                 style={{
                   ...boutonIcone,
                   ...(filtre !== 'all'
@@ -229,6 +291,23 @@ export default function NotificationBell() {
               >
                 <TbFilter size={17} />
                 {filtre !== 'all' && <span>{CATEGORIES[filtre]?.label}</span>}
+              </button>
+              <button
+                type="button"
+                aria-label="Effacer des notifications"
+                aria-expanded={corbeille !== null}
+                disabled={visibles.length === 0}
+                onClick={() => {
+                  setMenuOuvert(false)
+                  setCorbeille((c) => (c ? null : 'choix'))
+                }}
+                style={{
+                  ...boutonIcone,
+                  color: visibles.length > 0 ? '#9fb0c9' : '#5b6a85',
+                  cursor: visibles.length > 0 ? 'pointer' : 'default',
+                }}
+              >
+                <TbTrash size={17} />
               </button>
             </div>
           </div>
@@ -273,6 +352,58 @@ export default function NotificationBell() {
             </div>
           )}
 
+          {corbeille && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 52,
+                right: 12,
+                zIndex: 5,
+                width: 220,
+                background: '#1b2b4d',
+                border: '1px solid #33415a',
+                borderRadius: 10,
+                padding: 4,
+              }}
+            >
+              {corbeille === 'choix' ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={!aDesLues}
+                    onClick={() => effacerPlusieurs(true)}
+                    style={{ ...choixMenu, ...(aDesLues ? {} : { color: '#5b6a85', cursor: 'default' }) }}
+                  >
+                    Effacer les lues
+                  </button>
+                  <button type="button" onClick={() => setCorbeille('confirmation')} style={{ ...choixMenu, color: '#ff8a80' }}>
+                    Tout effacer
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p style={{ fontSize: 13, margin: 0, padding: '8px 10px' }}>
+                    {nomFiltre
+                      ? `Effacer toutes les notifications « ${nomFiltre} » ?`
+                      : 'Effacer toutes les notifications ?'}
+                  </p>
+                  <button type="button" onClick={() => effacerPlusieurs(false)} style={{ ...choixMenu, color: '#ff8a80' }}>
+                    Oui, tout effacer
+                  </button>
+                  <button type="button" onClick={() => setCorbeille(null)} style={choixMenu}>
+                    Annuler
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {erreur && (
+            <p role="alert" style={{ fontSize: 12, color: '#ff8a80', margin: '0 0 8px' }}>
+              Impossible d&apos;effacer pour le moment. Réessaie.
+            </p>
+          )}
+
           {visibles.length === 0 ? (
             <p style={{ fontSize: 13, color: '#9fb0c9', textAlign: 'center', margin: '16px 0' }}>
               Rien de nouveau pour le moment.
@@ -287,42 +418,85 @@ export default function NotificationBell() {
                   onClick={() => ouvrirNotif(n)}
                   style={{
                     display: 'flex',
-                    gap: 10,
+                    gap: 4,
                     alignItems: 'flex-start',
-                    padding: 10,
+                    padding: '10px 4px 10px 10px',
                     marginBottom: 6,
                     borderRadius: 8,
                     border: '1px solid #33415a',
                     background: 'rgba(255,255,255,0.04)',
-                    opacity: n.lu ? 0.6 : 1,
                     cursor: 'pointer',
                   }}
                 >
                   <div
                     style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: '50%',
-                      background: cat.fond,
-                      color: cat.couleur,
+                      display: 'flex',
+                      gap: 10,
+                      alignItems: 'flex-start',
+                      flex: 1,
+                      minWidth: 0,
+                      opacity: n.lu ? 0.6 : 1,
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: '50%',
+                        background: cat.fond,
+                        color: cat.couleur,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flex: 'none',
+                      }}
+                    >
+                      <Icone size={16} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ fontSize: 13, fontWeight: 700, margin: 0 }}>
+                        {n.titre}
+                        {!n.lu && (
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              width: 8,
+                              height: 8,
+                              borderRadius: '50%',
+                              background: '#6fb1ff',
+                              marginLeft: 6,
+                            }}
+                          />
+                        )}
+                      </p>
+                      {n.message && <p style={{ fontSize: 12, color: '#9fb0c9', margin: '2px 0 0' }}>{n.message}</p>}
+                      <p style={{ fontSize: 11, color: '#7a8aa5', margin: '2px 0 0' }}>{ilYA(n.created_at)}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Effacer la notification « ${n.titre} »`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      effacerUne(n)
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#9fb0c9',
+                      width: 36,
+                      height: 36,
+                      padding: 0,
+                      marginTop: -4,
+                      flex: 'none',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      flex: 'none',
+                      cursor: 'pointer',
                     }}
                   >
-                    <Icone size={16} />
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontSize: 13, fontWeight: 700, margin: 0 }}>{n.titre}</p>
-                    {n.message && <p style={{ fontSize: 12, color: '#9fb0c9', margin: '2px 0 0' }}>{n.message}</p>}
-                    <p style={{ fontSize: 11, color: '#7a8aa5', margin: '2px 0 0' }}>{ilYA(n.created_at)}</p>
-                  </div>
-                  {!n.lu && (
-                    <span
-                      style={{ width: 8, height: 8, borderRadius: '50%', background: '#6fb1ff', flex: 'none', marginTop: 6 }}
-                    />
-                  )}
+                    <TbX size={17} />
+                  </button>
                 </div>
               )
             })

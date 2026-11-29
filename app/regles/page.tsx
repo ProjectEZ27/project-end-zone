@@ -63,6 +63,9 @@ export default function ReglesPage() {
           Chaque semaine, tu pronostiques le vainqueur de chaque match NFL.{' '}
           <strong>1 bon pronostic = 1 point.</strong> C'est tout — simple à comprendre en 30 secondes.
         </p>
+        <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 1.5, margin: '10px 0 6px' }}>
+          Sur chaque match, <strong>l&apos;équipe citée en premier, à gauche, joue à domicile.</strong>
+        </p>
         <a href="/infos-equipes" style={{
           display: 'flex',
           alignItems: 'center',

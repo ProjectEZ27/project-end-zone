@@ -498,25 +498,6 @@
   border: 1px solid rgba(255,255,255,0.15);
 }
 
-/* ===== Icône domicile ===== */
-.homeIcon {
-  position: absolute;
-  top: 5px;
-  right: 8px;
-  z-index: 42;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.homeIconClair {
-  color: rgba(0,0,0,0.55);
-}
-
-.homeIconSombre {
-  color: rgba(255,255,255,0.75);
-}
-
 /* ===== Match nul : carte ambre, sans marqueur ===== */
 .match.finished.draw {
   border-color: rgba(245, 180, 60, 0.45);
@@ -542,7 +523,38 @@
   border: 1px solid rgba(245, 180, 60, 0.4);
 }
 
-.homeIconGauche {
-  right: auto;
-  left: 8px;
+/* ===== Forme : bande de tirets collée en haut de la carte ===== */
+.bandeForme {
+  position: absolute;
+  top: 0;
+  z-index: 38;
+  width: 42%;
+  pointer-events: none;
+}
+
+.bandeGauche {
+  left: 0;
+  border-radius: 0 0 8px 0;
+}
+
+.bandeDroite {
+  right: 0;
+  border-radius: 0 0 0 8px;
+}
+
+/* Les étiquettes passent en bas de la carte pour ne pas toucher la bande */
+.match.avecForme .pendingBadge,
+.match.avecForme .notOpenBadge {
+  top: auto;
+  bottom: 6px;
+  white-space: nowrap;
+}
+
+/* Fiche « Infos » : un peu moins de marge sur téléphone pour loger les 5 ronds */
+@media (max-width: 400px) {
+  .infoPanel {
+    padding-left: 8px;
+    padding-right: 8px;
+    gap: 8px;
+  }
 }

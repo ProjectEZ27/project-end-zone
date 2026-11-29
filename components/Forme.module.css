@@ -1,0 +1,110 @@
+/* ===== Tirets (fermé) ===== */
+.capsule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 12px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* Page « Infos équipes » : pastille à côté du nom de l'équipe */
+.capsule.dansListe {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.38);
+}
+
+.capsule.dansListe.vide {
+  background: transparent;
+}
+
+.tirets {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tiret {
+  display: block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* Le dernier match est plus grand */
+.tiret:last-child {
+  width: 20px;
+  height: 7px;
+  border-radius: 3px;
+}
+
+.tiretV { background-color: #3edb86; }
+.tiretD { background-color: #ff5a4f; }
+.tiretN { background-color: #ffb52e; }
+
+.partis {
+  visibility: hidden;
+}
+
+/* ===== Ronds (ouvert) ===== */
+.ronds {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.rond,
+.vol {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  font-weight: 800;
+  font-style: normal;
+  line-height: 1;
+  color: #fff;
+}
+
+.rond {
+  width: 24px;
+  height: 24px;
+  border-radius: 16px;
+  font-size: 12px;
+}
+
+.rond:last-child {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+
+.rondV { background-color: #23874b; }
+.rondD { background-color: #d23c34; }
+.rondN { background-color: #a86d00; }
+
+/* Les copies qui volent d'un endroit à l'autre */
+.vol {
+  position: absolute;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tirets[data-en-vol],
+.ronds[data-en-vol] {
+  visibility: hidden;
+}
+
+/* Petits téléphones : les 5 ronds doivent tenir dans une colonne */
+@media (max-width: 374px) {
+  .rond { width: 22px; height: 22px; font-size: 11px; }
+  .rond:last-child { width: 30px; height: 30px; font-size: 14px; }
+}
+
+@media (max-width: 339px) {
+  .ronds { gap: 2px; }
+  .rond { width: 19px; height: 19px; font-size: 10px; }
+  .rond:last-child { width: 25px; height: 25px; font-size: 12px; }
+}

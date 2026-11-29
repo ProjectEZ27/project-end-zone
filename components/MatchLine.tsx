@@ -1,11 +1,12 @@
 'use client'
 
-import { useOptimistic } from 'react'
+import { useEffect, useOptimistic } from 'react'
 import styles from './MatchLine.module.css'
 import { selectPronostic } from '@/app/pronostics/actions'
-import { getCouleurEquipe, estCouleurClaire } from '@/lib/teamColors'
-import { DOMICILE_A_GAUCHE } from '@/lib/domicile'
+import { getCouleurEquipe } from '@/lib/teamColors'
 import DuelsExpert, { type StatsEquipe } from '@/components/DuelsExpert'
+import { TiretsForme, RondsForme, useEnvolForme } from '@/components/Forme'
+import type { ResultatForme } from '@/lib/bilanEquipes'
 
 interface MatchLineProps {
   matchId: string
@@ -28,6 +29,8 @@ interface MatchLineProps {
   desc2?: string | null
   bilan1?: { victoires: number; defaites: number } | null
   bilan2?: { victoires: number; defaites: number } | null
+  forme1?: ResultatForme[] // 5 derniers résultats avant ce match, du plus ancien au plus récent
+  forme2?: ResultatForme[]
   expert?: { actif: boolean; stats1: StatsEquipe; stats2: StatsEquipe } | null
   infosAvantMatch?: boolean // vrai quand les infos affichées sont celles figées au coup d'envoi
 }
@@ -81,10 +84,20 @@ export default function MatchLine({
   desc2,
   bilan1,
   bilan2,
+  forme1 = [],
+  forme2 = [],
   expert,
   infosAvantMatch = false,
 }: MatchLineProps) {
   const [optimisticSelectedTeam, setOptimisticSelectedTeam] = useOptimistic(selectedTeam)
+  // Le « i » du match : à l'ouverture, les tirets de la carte descendent dans la fiche
+  const { racine, ouvert: infoOuverte, changer: changerInfo } = useEnvolForme<HTMLDivElement>()
+  // Le bouton « Infos équipes » de la page ouvre / ferme le « i » de tous les matchs d'un coup
+  useEffect(() => {
+    const ecouter = (e: Event) => changerInfo(Boolean((e as CustomEvent<boolean>).detail))
+    window.addEventListener('infos-equipes', ecouter)
+    return () => window.removeEventListener('infos-equipes', ecouter)
+  }, [changerInfo])
   // Clic sur une équipe : le choix s'affiche immédiatement, puis le serveur enregistre en arrière-plan.
   // Le changement « instantané » est fait DANS l'action du formulaire : il reste ainsi affiché
   // jusqu'à ce que le serveur ait répondu (et revient en arrière tout seul si le match est verrouillé).
@@ -105,16 +118,6 @@ const libelleQT = tempsRestant === 'Mi-temps'
 
   const chosenLeft = optimisticSelectedTeam === team1.code
   const chosenRight = optimisticSelectedTeam === team2.code
-  const fondClairDomicile = DOMICILE_A_GAUCHE ? estCouleurClaire(color1.primary) : estCouleurClaire(color2.primary)
-  const domicileAssombri = DOMICILE_A_GAUCHE ? (chosenRight && !finished) : (chosenLeft && !finished)
-  const maisonEnClair = fondClairDomicile && !domicileAssombri
-  const iconeDomicile = (
-    <div className={`${styles.homeIcon} ${DOMICILE_A_GAUCHE ? styles.homeIconGauche : ''} ${maisonEnClair ? styles.homeIconClair : styles.homeIconSombre}`}>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3z" />
-      </svg>
-    </div>
-  )
   const estNul = finished && score1 != null && score2 != null && score1 === score2
   const won = finished && !estNul && !!optimisticSelectedTeam && optimisticSelectedTeam === equipeGagnante
   const lost = finished && !estNul && !!optimisticSelectedTeam && optimisticSelectedTeam !== equipeGagnante
@@ -126,8 +129,16 @@ const libelleQT = tempsRestant === 'Mi-temps'
   const isPending = canClick && !optimisticSelectedTeam
   const notYetOpen = !ouvert && !locked && !finished
 
+  const aForme = forme1.length > 0 || forme2.length > 0
+  // La bande de tirets suit la même règle que le bilan : elle disparaît quand le match est terminé
+  const bandeForme = !finished && aForme
+  const aInfos = rank1 != null || rank2 != null || aForme
+  const colonne1 = rank1 != null || forme1.length > 0
+  const colonne2 = rank2 != null || forme2.length > 0
+
   const matchClasses = [
     styles.match,
+    bandeForme ? styles.avecForme : '',
     !finished && chosenLeft ? styles.selectedLeft : '',
     !finished && chosenRight ? styles.selectedRight : '',
     finished ? styles.finished : '',
@@ -162,7 +173,7 @@ const libelleQT = tempsRestant === 'Mi-temps'
   ].filter(Boolean).join(' ')
 
   return (
-    <div>
+    <div ref={racine} style={{ position: 'relative' }}>
       {enDirect && (
         <div style={{
           display: 'flex',
@@ -184,6 +195,13 @@ const libelleQT = tempsRestant === 'Mi-temps'
       <div className={matchClasses} style={cssVars}>
       <Streaks side="left" />
       <Streaks side="right" />
+
+      {bandeForme && forme1.length > 0 && (
+        <TiretsForme equipe={team1.code} forme={forme1} partis={infoOuverte} className={`${styles.bandeForme} ${styles.bandeGauche}`} />
+      )}
+      {bandeForme && forme2.length > 0 && (
+        <TiretsForme equipe={team2.code} forme={forme2} partis={infoOuverte} className={`${styles.bandeForme} ${styles.bandeDroite}`} />
+      )}
 
       {isPending && <div className={styles.pendingBadge}>À pronostiquer</div>}
       {notYetOpen && <div className={styles.notOpenBadge}>Pas encore ouvert</div>}
@@ -223,7 +241,6 @@ const libelleQT = tempsRestant === 'Mi-temps'
         {finished && !estNul && chosenLeft && (
           <div className={`${styles.resultBadge} ${won ? styles.resultCheck : styles.resultCross}`} />
         )}
-        {DOMICILE_A_GAUCHE && iconeDomicile}
       </div>
 
       <div className={styles.vs}>
@@ -269,7 +286,6 @@ const libelleQT = tempsRestant === 'Mi-temps'
         {finished && !estNul && chosenRight && (
           <div className={`${styles.resultBadge} ${won ? styles.resultCheck : styles.resultCross}`} />
         )}
-        {!DOMICILE_A_GAUCHE && iconeDomicile}
       </div>
       </div>
 
@@ -278,15 +294,17 @@ const libelleQT = tempsRestant === 'Mi-temps'
           Match nul : ne compte ni comme victoire ni comme défaite
         </div>
       )}
-      {(rank1 != null || rank2 != null || expert?.actif) && (
+      {(aInfos || expert?.actif) && (
         <DuelsExpert
           code1={team1.code}
           code2={team2.code}
           stats1={expert?.stats1}
           stats2={expert?.stats2}
           actif={!!expert?.actif}
+          infoOuverte={infoOuverte}
+          onInfo={changerInfo}
           infos={
-            rank1 != null || rank2 != null ? (
+            aInfos ? (
               <div style={{ width: '100%', marginTop: 6 }}>
                 {infosAvantMatch && (
                   <div style={{ fontSize: 11, color: '#f0c040', marginBottom: 4, textAlign: 'center' }}>
@@ -294,24 +312,35 @@ const libelleQT = tempsRestant === 'Mi-temps'
                   </div>
                 )}
                 <div className={styles.infoPanel} style={{ marginTop: 0 }}>
-                  {rank1 != null && (
+                  {colonne1 && (
                     <div className={styles.infoCol}>
-                      <span className={styles.rankValue}>
-                        {team1.name} — {rank1}e sur 32 <span className={styles.rankNote}>(indicatif)</span>
-                      </span>
+                      {forme1.length > 0 && <RondsForme equipe={team1.code} forme={forme1} />}
+                      {rank1 != null && (
+                        <span className={styles.rankValue}>
+                          {team1.name} — {rank1}e sur 32 <span className={styles.rankNote}>(indicatif)</span>
+                        </span>
+                      )}
                       {desc1 && <span className={styles.rankDesc}>{desc1}</span>}
                     </div>
                   )}
-                  {rank1 != null && rank2 != null && <div className={styles.infoDivider} />}
-                  {rank2 != null && (
+                  {colonne1 && colonne2 && <div className={styles.infoDivider} />}
+                  {colonne2 && (
                     <div className={styles.infoCol}>
-                      <span className={styles.rankValue}>
-                        {team2.name} — {rank2}e sur 32 <span className={styles.rankNote}>(indicatif)</span>
-                      </span>
+                      {forme2.length > 0 && <RondsForme equipe={team2.code} forme={forme2} />}
+                      {rank2 != null && (
+                        <span className={styles.rankValue}>
+                          {team2.name} — {rank2}e sur 32 <span className={styles.rankNote}>(indicatif)</span>
+                        </span>
+                      )}
                       {desc2 && <span className={styles.rankDesc}>{desc2}</span>}
                     </div>
                   )}
                 </div>
+                {aForme && (
+                  <div style={{ fontSize: 10, color: '#9fb0c9', marginTop: 4, textAlign: 'center' }}>
+                    Derniers matchs : le plus récent à droite
+                  </div>
+                )}
               </div>
             ) : null
           }

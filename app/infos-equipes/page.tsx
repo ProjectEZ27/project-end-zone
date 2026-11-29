@@ -12,6 +12,7 @@ import { createClient } from '@/lib/supabase/server'
 import ClassementExpert, { type LigneExpert } from '@/components/ClassementExpert'
 import BlessuresExpert from '@/components/BlessuresExpert'
 import type { LigneBlessures } from '@/lib/blessures'
+import { lireMatchsTermines, calculerForme, type MatchTermine } from '@/lib/bilanEquipes'
 
 export default async function InfosEquipes({ searchParams }: { searchParams: Promise<{ vue?: string; section?: string }> }) {
   const { vue, section } = await searchParams
@@ -38,6 +39,12 @@ export default async function InfosEquipes({ searchParams }: { searchParams: Pro
   if (vueBlessures && modeExpert) {
     const { data } = await supabase.from('blessures_expert').select('equipe, saison, semaine, mis_a_jour, joueurs')
     lignesBlessures = (data ?? []) as (LigneBlessures & { mis_a_jour?: string })[]
+  }
+  // Forme des 5 derniers matchs (onglet Power Ranking uniquement)
+  let matchsJoues: MatchTermine[] = []
+  if (!vueExpert) {
+    const { data: saison } = await supabase.from('saisons').select('id').eq('statut', 'en_cours').single()
+    if (saison) matchsJoues = await lireMatchsTermines(supabase, saison.id)
   }
   const sousOnglet = (actif: boolean) => ({
     flex: 1,
@@ -204,12 +211,27 @@ export default async function InfosEquipes({ searchParams }: { searchParams: Pro
             Classement momentanément indisponible, réessaie plus tard.
           </p>
         ) : (
-          classement.map((equipe) => {
+          <>
+          {matchsJoues.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '4px 12px', marginBottom: 14, fontSize: 11, color: '#c9cdd6' }}>
+              <span style={{ width: '100%', textAlign: 'center' }}>
+                Les petits traits : les 5 derniers matchs, le plus récent à droite (en plus grand)
+              </span>
+              {([['#3edb86', 'Victoire'], ['#ff5a4f', 'Défaite'], ['#ffb52e', 'Match nul']] as const).map(([couleur, mot]) => (
+                <span key={mot} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <span style={{ width: 14, height: 4, borderRadius: 2, background: couleur }} />
+                  {mot}
+                </span>
+              ))}
+            </div>
+          )}
+          {classement.map((equipe) => {
             const resume = RESUMES_EQUIPES[equipe.code]
             return (
               <RulesAccordion
                 key={equipe.code}
                 title={`${equipe.rang}. ${NOMS_EQUIPES[equipe.code] ?? equipe.code}`}
+                forme={calculerForme(matchsJoues, equipe.code)}
               >
                 <p>{resume?.texte ?? 'Résumé à venir pour cette équipe.'}</p>
                 {resume?.historique && (
@@ -241,7 +263,8 @@ export default async function InfosEquipes({ searchParams }: { searchParams: Pro
                 ) : null}
               </RulesAccordion>
             )
-          })
+          })}
+          </>
         )}
       </div>
     </div>

@@ -10,7 +10,7 @@ import WeekGroupHeader from '@/components/WeekGroupHeader'
 import { estSemaineOuverte, calculerDateOuverture } from '@/lib/semaineOuverture'
 import { getPowerIndexRanking } from '@/lib/powerIndex'
 import { RESUMES_EQUIPES } from '@/lib/resumesEquipes'
-import { calculerBilanEquipes } from '@/lib/bilanEquipes'
+import { lireMatchsTermines, calculerBilan, calculerForme, type MatchTermine } from '@/lib/bilanEquipes'
 import BarreActionsSemaine from '@/components/BarreActionsSemaine'
 import { estMatchNul, seuilsSemaine } from '@/lib/matchNul'
 import { orienter } from '@/lib/domicile'
@@ -47,10 +47,10 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
     return data
   }
 
-  // La saison et ce qui n'en dépend que (bilan des équipes, pronostics spéciaux) partent tout de suite
+  // La saison et ce qui n'en dépend que (matchs déjà joués, pronostics spéciaux) partent tout de suite
   const saisonP = supabase.from('saisons').select('id, nom').eq('statut', 'en_cours').single()
-  const bilanP = saisonP.then((r) =>
-    r.data ? calculerBilanEquipes(supabase, r.data.id) : ({} as Record<string, { victoires: number; defaites: number }>)
+  const matchsJouesP = saisonP.then((r) =>
+    r.data ? lireMatchsTermines(supabase, r.data.id) : ([] as MatchTermine[])
   )
   const speciauxP = saisonP.then(async (r) => {
     if (!r.data) return [] as { type: string; choix: string }[]
@@ -140,8 +140,8 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
   }
 
 
-  // Matchs de la semaine, mes pronostics de la semaine (lus directement par la semaine), saison, bilan, spéciaux : en même temps
-  const [matchsResult, mesPronosticsResult, saisonResult, bilanParEquipe, pronosSpeciauxResult] = await Promise.all([
+  // Matchs de la semaine, mes pronostics de la semaine (lus directement par la semaine), saison, matchs joués, spéciaux : en même temps
+  const [matchsResult, mesPronosticsResult, saisonResult, matchsJoues, pronosSpeciauxResult] = await Promise.all([
     supabase.from('matchs').select('*').eq('semaine_id', semaine.id).order('coup_envoi', { ascending: true }),
     supabase
       .from('pronostics')
@@ -149,10 +149,11 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
       .eq('utilisateur_id', user.id)
       .eq('matchs.semaine_id', semaine.id),
     saisonP,
-    bilanP,
+    matchsJouesP,
     speciauxP,
   ])
   const matchs = matchsResult.data
+  const bilanParEquipe = calculerBilan(matchsJoues)
   const saison = saisonResult.data
   const estSemainePlayoffsVide =
     (!matchs || matchs.length === 0) &&
@@ -422,6 +423,8 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
                       infosAvantMatch={choix?.figees ?? false}
                       bilan1={bilanParEquipe[codeG] ?? null}
                       bilan2={bilanParEquipe[codeD] ?? null}
+                      forme1={calculerForme(matchsJoues, codeG, match.coup_envoi)}
+                      forme2={calculerForme(matchsJoues, codeD, match.coup_envoi)}
                     />
                   )
                 })}
@@ -449,6 +452,8 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
                   {...proprietesInfos(infosDuJour(codeG, codeD), codeG, codeD)}
                   bilan1={bilanParEquipe[codeG] ?? null}
                   bilan2={bilanParEquipe[codeD] ?? null}
+                  forme1={calculerForme(matchsJoues, codeG, match.coup_envoi)}
+                  forme2={calculerForme(matchsJoues, codeD, match.coup_envoi)}
                 />
               )
             })}

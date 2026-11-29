@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import IconeInfo from '@/components/IconeInfo'
 import { formaterMajExpert } from '@/lib/majExpert'
 
@@ -169,6 +169,8 @@ export default function DuelsExpert({
   stats2,
   actif,
   infos,
+  infoOuverte,
+  onInfo,
 }: {
   code1: string
   code2: string
@@ -176,16 +178,10 @@ export default function DuelsExpert({
   stats2?: StatsEquipe | null
   actif: boolean
   infos?: ReactNode
+  infoOuverte: boolean // l'ouverture du « i » est gérée par MatchLine (les tirets de la carte y descendent)
+  onInfo: (ouverte: boolean) => void
 }) {
   const [ouvert, setOuvert] = useState(false)
-  const [infoOuverte, setInfoOuverte] = useState(false)
-
-  // Le bouton « Infos équipes » de la page ouvre / ferme le « i » de tous les matchs d'un coup
-  useEffect(() => {
-    const ecouter = (e: Event) => setInfoOuverte(Boolean((e as CustomEvent<boolean>).detail))
-    window.addEventListener('infos-equipes', ecouter)
-    return () => window.removeEventListener('infos-equipes', ecouter)
-  }, [])
 
   const afficherDuel = actif && !!stats1 && !!stats2
   const afficherInfo = !!infos
@@ -207,7 +203,7 @@ export default function DuelsExpert({
             libelle="Infos"
             aria-label="Infos équipes"
             aria-expanded={infoOuverte}
-            onClick={() => setInfoOuverte((o) => !o)}
+            onClick={() => onInfo(!infoOuverte)}
           />
         )}
         {afficherDuel && (

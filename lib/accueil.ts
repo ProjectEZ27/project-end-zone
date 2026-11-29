@@ -175,7 +175,7 @@ export async function infosMonEquipe(supabase: SupabaseClient, equipe: string): 
     const estA = m.equipe_a === equipe
     return {
       adversaire: estA ? m.equipe_b : m.equipe_a,
-      domicile: estA,
+      domicile: !estA, // equipe_a = visiteur, equipe_b = équipe qui reçoit
       coupEnvoi: m.coup_envoi,
       statut: m.statut,
       scoreEquipe: estA ? m.score_a : m.score_b,

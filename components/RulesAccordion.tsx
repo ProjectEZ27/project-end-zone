@@ -1,29 +1,36 @@
 'use client'
 
-import { useState } from 'react'
+import { TiretsForme, RondsForme, useEnvolForme } from '@/components/Forme'
+import type { ResultatForme } from '@/lib/bilanEquipes'
 
 interface RulesAccordionProps {
   title: string
   badge?: string
   defaultOpen?: boolean
+  forme?: ResultatForme[] // page Infos équipes : 5 derniers résultats de l'équipe
   children: React.ReactNode
 }
 
-export default function RulesAccordion({ title, badge, defaultOpen = false, children }: RulesAccordionProps) {
-  const [open, setOpen] = useState(defaultOpen)
+export default function RulesAccordion({ title, badge, defaultOpen = false, forme, children }: RulesAccordionProps) {
+  const { racine, ouvert: open, changer } = useEnvolForme<HTMLDivElement>(defaultOpen)
+  const avecForme = !!forme && forme.length > 0
 
   return (
     <div
+      ref={racine}
       style={{
+        position: 'relative',
         backgroundColor: '#16233F',
         border: '1px solid rgba(255,255,255,0.08)',
         borderRadius: 10,
         marginBottom: 12,
-        overflow: 'hidden',
+        // Les tirets doivent pouvoir voler d'un endroit à l'autre sans être coupés
+        overflow: avecForme ? 'visible' : 'hidden',
       }}
     >
       <button
-        onClick={() => setOpen(!open)}
+        onClick={() => changer(!open)}
+        aria-expanded={open}
         style={{
           all: 'unset',
           boxSizing: 'border-box',
@@ -57,11 +64,22 @@ export default function RulesAccordion({ title, badge, defaultOpen = false, chil
             </span>
           )}
         </span>
-        <span style={{ fontSize: 20, color: 'rgba(255,255,255,0.5)' }}>{open ? '−' : '+'}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {avecForme && <TiretsForme equipe={title} forme={forme} partis={open} dansListe />}
+          <span style={{ fontSize: 20, color: 'rgba(255,255,255,0.5)', width: 14, textAlign: 'center' }}>{open ? '−' : '+'}</span>
+        </span>
       </button>
 
       {open && (
         <div style={{ padding: '0 20px 18px', fontSize: 14, color: 'rgba(255,255,255,0.8)', lineHeight: 1.6, textAlign: 'left' }}>
+          {avecForme && (
+            <div style={{ marginBottom: 12, textAlign: 'center' }}>
+              <RondsForme equipe={title} forme={forme} />
+              <div style={{ fontSize: 10, color: '#9fb0c9', marginTop: 4 }}>
+                Derniers matchs : le plus récent à droite
+              </div>
+            </div>
+          )}
           {children}
         </div>
       )}

@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Adresse imposée par Apple pour le fichier qui relie l'application iPhone au site
+  async rewrites() {
+    return [
+      { source: "/.well-known/apple-app-site-association", destination: "/api/apple-app-site-association" },
+    ];
+  },
   // En-têtes de sécurité envoyés avec toutes les pages du site
   async headers() {
     return [

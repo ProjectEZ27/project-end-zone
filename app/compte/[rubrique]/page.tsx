@@ -99,7 +99,7 @@ export default async function PageCompte({
             </div>
             <div style={bloc}>
               <label htmlFor="mot_de_passe_actuel" style={libelle}>Ton mot de passe actuel</label>
-              <PasswordInput id="mot_de_passe_actuel" name="mot_de_passe_actuel" required />
+              <PasswordInput id="mot_de_passe_actuel" name="mot_de_passe_actuel" autoComplete="current-password" required />
             </div>
             <BoutonEnvoi style={bouton} texte="Changer mon adresse" texteEnCours="Envoi en cours…" />
           </form>
@@ -108,17 +108,19 @@ export default async function PageCompte({
 
       {rubrique === 'mot-de-passe' && (
         <form action={changerMotDePasse}>
+          {/* Champ caché : indique au gestionnaire de mots de passe quel compte mettre à jour */}
+          <input type="email" name="identifiant" autoComplete="username" value={user.email ?? ''} readOnly hidden />
           <div style={bloc}>
             <label htmlFor="mot_de_passe_actuel" style={libelle}>Mot de passe actuel</label>
-            <PasswordInput id="mot_de_passe_actuel" name="mot_de_passe_actuel" required />
+            <PasswordInput id="mot_de_passe_actuel" name="mot_de_passe_actuel" autoComplete="current-password" required />
           </div>
           <div style={bloc}>
             <label htmlFor="nouveau" style={libelle}>Nouveau mot de passe (6 caractères minimum)</label>
-            <PasswordInput id="nouveau" name="nouveau" required minLength={6} />
+            <PasswordInput id="nouveau" name="nouveau" autoComplete="new-password" required minLength={6} />
           </div>
           <div style={bloc}>
             <label htmlFor="confirmation" style={libelle}>Nouveau mot de passe, une seconde fois</label>
-            <PasswordInput id="confirmation" name="confirmation" required minLength={6} />
+            <PasswordInput id="confirmation" name="confirmation" autoComplete="new-password" required minLength={6} />
           </div>
           <BoutonEnvoi style={bouton} texte="Changer mon mot de passe" texteEnCours="Changement en cours…" />
           <p style={{ ...texte, margin: '14px 0 0', textAlign: 'center' }}>

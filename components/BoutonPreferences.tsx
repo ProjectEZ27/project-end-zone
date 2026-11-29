@@ -153,7 +153,7 @@ export default function BoutonPreferences() {
         onClick={() => setOuvert((o) => !o)}
         style={{
           position: 'absolute',
-          top: 12,
+          top: 8,
           right: ALIGNE,
           zIndex: 200,
           width: 36,
@@ -178,7 +178,7 @@ export default function BoutonPreferences() {
           aria-label="Préférences"
           style={{
             position: 'fixed',
-            top: 'calc(66px + var(--marge-haut))',
+            top: 'calc(58px + var(--marge-haut))',
             right: ALIGNE,
             left: 12,
             marginLeft: 'auto',

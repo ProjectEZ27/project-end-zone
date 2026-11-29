@@ -7,11 +7,14 @@ export default function PasswordInput({
   name,
   required,
   minLength,
+  autoComplete,
 }: {
   id: string
   name: string
   required?: boolean
   minLength?: number
+  // « current-password » ou « new-password » : le téléphone sait quoi proposer
+  autoComplete?: 'current-password' | 'new-password'
 }) {
   const [visible, setVisible] = useState(false)
 
@@ -23,6 +26,7 @@ export default function PasswordInput({
         type={visible ? 'text' : 'password'}
         required={required}
         minLength={minLength}
+        autoComplete={autoComplete}
         style={{ width: '100%', padding: 8, paddingRight: 40 }}
       />
       <button

@@ -34,11 +34,11 @@ export default async function SignupPage({
           {params.next && <input type="hidden" name="next" value={params.next} />}
           <div style={{ marginBottom: 12 }}>
             <label htmlFor="email">Email</label>
-            <input id="email" name="email" type="email" required style={{ width: '100%', padding: 8 }} />
+            <input id="email" name="email" type="email" autoComplete="username" required style={{ width: '100%', padding: 8 }} />
           </div>
           <div style={{ marginBottom: 12 }}>
             <label htmlFor="password">Mot de passe</label>
-            <PasswordInput id="password" name="password" required minLength={6} />
+            <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={6} />
           </div>
           <button formAction={signup} style={{ padding: 10, width: '100%' }}>
             Créer mon compte

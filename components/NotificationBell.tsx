@@ -142,7 +142,7 @@ export default function NotificationBell() {
         onClick={() => setOuvert((o) => !o)}
         style={{
           position: 'absolute',
-          top: 12,
+          top: 8,
           right: 'calc(max(12px, calc(50% - 238px)) + 42px)', // juste à gauche de la roue dentée
           zIndex: 200,
           width: 36,
@@ -189,7 +189,7 @@ export default function NotificationBell() {
           aria-label="Notifications"
           style={{
             position: 'fixed',
-            top: 'calc(66px + var(--marge-haut))',
+            top: 'calc(58px + var(--marge-haut))',
             right: 'max(12px, calc(50% - 238px))',
             left: 12,
             marginLeft: 'auto',

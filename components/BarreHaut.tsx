@@ -16,10 +16,7 @@ const anton = Anton({ weight: '400', subsets: ['latin'] })
 
 export type JoueurBandeau = { pseudo: string; avatarId: number; photoChemin: string | null }
 
-const HAUTEUR = 60 // hauteur du bandeau, sous l'heure et la batterie
-const DUREE = 400 // mêmes réglages que le menu du bas
-const REACTION = 60
-const ZONE_HAUT = 40
+const HAUTEUR = 52 // hauteur du bandeau, sous l'heure et la batterie
 
 // Pages sans bandeau : connexion, inscription, mot de passe oublié…
 const SANS_BANDEAU = ['/login', '/signup', '/signup/confirmation', '/onboarding', '/mot-de-passe-oublie', '/nouveau-mot-de-passe', '/compte-supprime']
@@ -56,13 +53,12 @@ const styleLigne: React.CSSProperties = {
 /**
  * Bandeau du haut : à gauche l'avatar et le pseudo (menu « Mon profil », « Mon compte », déconnexion),
  * au centre le nom du site, à droite les notifications et les préférences.
- * Comme le menu du bas, il se cache quand on descend et revient quand on remonte.
+ * Il reste toujours affiché, même quand on fait défiler la page.
  */
 export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBandeau | null }) {
   const pathname = usePathname()
   const [joueur, setJoueur] = useState(joueurAuDepart)
   const [recu, setRecu] = useState(JSON.stringify(joueurAuDepart))
-  const [visible, setVisible] = useState(true)
   const [menu, setMenu] = useState(false)
   const [compte, setCompte] = useState(false)
   const [pageDuMenu, setPageDuMenu] = useState(pathname)
@@ -104,43 +100,6 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
     }
   }, [pathname])
 
-  // Cache le bandeau quand on descend, le remontre quand on remonte
-  useEffect(() => {
-    const position = () => {
-      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-      return Math.max(0, Math.min(max, window.scrollY))
-    }
-    let precedent = position()
-    let depart = precedent
-    let sens = 0
-
-    const suivre = () => {
-      const y = position()
-      const nouveauSens = Math.sign(y - precedent)
-      if (nouveauSens !== 0 && nouveauSens !== sens) {
-        sens = nouveauSens
-        depart = precedent
-      }
-      precedent = y
-      if (y < ZONE_HAUT) setVisible(true)
-      else if (Math.abs(y - depart) >= REACTION) setVisible(sens < 0)
-    }
-
-    const image = requestAnimationFrame(() => {
-      setVisible(true)
-      precedent = position()
-      depart = precedent
-    })
-    const montrer = () => setVisible(true)
-    window.addEventListener('scroll', suivre, { passive: true })
-    window.addEventListener('ouvrir-preferences', montrer)
-    return () => {
-      cancelAnimationFrame(image)
-      window.removeEventListener('scroll', suivre)
-      window.removeEventListener('ouvrir-preferences', montrer)
-    }
-  }, [pathname])
-
   // Un seul panneau à la fois : menu, cloche ou préférences
   useEffect(() => {
     const fermer = () => setMenu(false)
@@ -171,9 +130,7 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
       <header
         style={{
           position: 'fixed',
-          // « top » plutôt qu'un déplacement : les panneaux restent ainsi calés sur l'écran
-          top: visible || menu ? 0 : `calc(-1 * (${HAUTEUR}px + var(--marge-haut) + 2px))`,
-          transition: `top ${DUREE}ms ease`,
+          top: 0,
           left: 0,
           right: 0,
           height: `calc(${HAUTEUR}px + var(--marge-haut))`,
@@ -200,7 +157,7 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
             style={{
               position: 'absolute',
               left: ALIGNE,
-              top: 10,
+              top: 6,
               height: 40,
               zIndex: 200,
               display: 'flex',
@@ -215,8 +172,9 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
               fontWeight: 700,
             }}
           >
-            <span style={{ display: 'flex', borderRadius: '50%', border: '2px solid #C8352E' }}>
-              <UserAvatar avatarId={joueur.avatarId} photoChemin={joueur.photoChemin} size={34} userName={joueur.pseudo} zoom={false} />
+            {/* lineHeight 0 : évite un espace sous l'image, qui la décentrait */}
+            <span style={{ display: 'flex', flex: 'none', width: 36, height: 36, lineHeight: 0 }}>
+              <UserAvatar avatarId={joueur.avatarId} photoChemin={joueur.photoChemin} size={36} userName={joueur.pseudo} zoom={false} />
             </span>
             <span
               style={{
@@ -247,8 +205,8 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
               color: 'white',
             }}
           >
-            <span style={{ display: 'block', fontSize: 11, letterSpacing: 4, marginRight: -4, color: '#cfd6e4' }}>PROJECT</span>
-            <span style={{ display: 'block', fontSize: 19, letterSpacing: 1 }}>
+            <span style={{ display: 'block', fontSize: 10, letterSpacing: 4, marginRight: -4, color: '#cfd6e4' }}>PROJECT</span>
+            <span style={{ display: 'block', fontSize: 18, letterSpacing: 1 }}>
               END <span style={{ color: '#E0453D' }}>ZONE</span>
             </span>
             <span style={{ display: 'block', height: 2, background: '#C8352E', marginTop: 1 }} />
@@ -299,9 +257,12 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
                 ))}
               </div>
             )}
-            <form action="/auth/logout" method="post" style={{ borderTop: '1px solid #33415a', marginTop: 4, paddingTop: 4 }}>
-              <button type="submit" style={styleLigne}>
-                <TbLogout size={19} color="#9fb0c9" />
+            <form action="/auth/logout" method="post" style={{ borderTop: '1px solid #33415a', marginTop: 4, padding: '10px 4px 4px' }}>
+              <button
+                type="submit"
+                style={{ ...styleLigne, justifyContent: 'center', gap: 8, padding: '10px 12px', border: '1px solid #8a2f2a', color: '#ff8a80', fontWeight: 700 }}
+              >
+                <TbLogout size={18} />
                 Se déconnecter
               </button>
             </form>

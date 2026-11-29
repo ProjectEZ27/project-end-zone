@@ -35,11 +35,11 @@ export default async function LoginPage({
         {params.next && <input type="hidden" name="next" value={params.next} />}
         <div style={{ marginBottom: 12 }}>
           <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" required style={{ width: '100%', padding: 8 }} />
+          <input id="email" name="email" type="email" autoComplete="username" required style={{ width: '100%', padding: 8 }} />
         </div>
         <div style={{ marginBottom: 12 }}>
           <label htmlFor="password">Mot de passe</label>
-          <PasswordInput id="password" name="password" required />
+          <PasswordInput id="password" name="password" autoComplete="current-password" required />
         </div>
         <button formAction={login} style={{ padding: 10, width: '100%' }}>
           Se connecter

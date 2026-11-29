@@ -20,7 +20,7 @@ export default async function NouveauMotDePasse({
       <form style={{ marginTop: 16 }}>
         <div style={{ marginBottom: 12 }}>
           <label htmlFor="password">Nouveau mot de passe</label>
-          <PasswordInput id="password" name="password" required minLength={6} />
+          <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={6} />
         </div>
         <button formAction={definirNouveauMotDePasse} style={{ padding: 10, width: '100%' }}>
           Valider

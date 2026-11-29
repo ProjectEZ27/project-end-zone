@@ -6,6 +6,11 @@ const TRADUCTIONS: Record<string, string> = {
   'Unable to validate email address: invalid format': 'Adresse email invalide',
   'Email rate limit exceeded': 'Trop de tentatives, réessaie dans quelques minutes',
   'For security purposes, you can only request this after': 'Merci de patienter avant de réessayer',
+  'A user with this email address has already been registered': 'Un compte existe déjà avec cet email',
+  'New password should be different from the old password': 'Le nouveau mot de passe doit être différent de l\'ancien',
+  'email rate limit exceeded': 'Trop de tentatives, réessaie dans quelques minutes',
+  'Password is known to be weak': 'Ce mot de passe est trop facile à deviner, choisis-en un autre',
+  'Request rate limit reached': 'Trop de tentatives, réessaie dans quelques minutes',
 }
 
 export function traduireErreurAuth(messageOriginal: string): string {

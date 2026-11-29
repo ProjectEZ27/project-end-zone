@@ -25,7 +25,7 @@ export default function BoutonRetour() {
       onClick={retour}
       style={{
         position: 'absolute',
-        top: 'calc(12px + var(--marge-haut))',
+        top: 'calc(12px + var(--marge-haut) + var(--hauteur-bandeau, 0px))',
         left: 'max(12px, calc(50% - 238px))',
         zIndex: 200,
         width: 40,

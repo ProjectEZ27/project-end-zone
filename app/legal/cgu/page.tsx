@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 // Dernière mise à jour du texte : à modifier à chaque changement
-const DATE_MAJ = '25/11/2026'
+const DATE_MAJ = '29/11/2026'
 
 export default function CGU() {
   const lien: React.CSSProperties = { color: '#E8544C' }
@@ -75,7 +75,7 @@ export default function CGU() {
         préavis en cas de triche, et retirer le joueur des classements et de l&apos;attribution des lots.
       </p>
       <p>
-        Chaque joueur peut supprimer son compte à tout moment depuis le bas de sa page Profil, ou le demander
+        Chaque joueur peut supprimer son compte à tout moment depuis la rubrique « Mon compte », ou le demander
         en écrivant à projectendzone27@gmail.com. Toutes les explications sont sur la page{' '}
         <Link href="/legal/supprimer-compte" style={lien}>Supprimer mon compte</Link>.
       </p>

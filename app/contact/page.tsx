@@ -18,7 +18,7 @@ export default function ContactPage() {
           background: 'linear-gradient(180deg, rgba(11,18,32,0.72) 0%, rgba(11,18,32,0.92) 100%)',
         }} />
       </div>
-      <div style={{ maxWidth: 500, margin: '0 auto', padding: '80px 24px 100px', textAlign: 'center', color: 'white' }}>
+      <div style={{ maxWidth: 500, margin: '0 auto', padding: '64px 24px 100px', textAlign: 'center', color: 'white' }}>
       <h1>📬 Nous contacter</h1>
       <p style={{ color: 'rgba(255,255,255,0.7)', marginTop: 16, marginBottom: 24 }}>
         Une question, un bug, une suggestion ? Écris-nous directement, on te répondra dès que possible.

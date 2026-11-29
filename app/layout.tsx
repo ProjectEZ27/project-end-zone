@@ -3,10 +3,10 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Nav from "./nav";
 import AuthRecoveryListener from "./AuthRecoveryListener";
-import NotificationBell from "@/components/NotificationBell";
+import BarreHaut from "@/components/BarreHaut";
+import { lireJoueurBandeau } from "@/lib/joueurConnecte";
 import EnregistrementPush from "@/components/EnregistrementPush";
 import BoutonRetour from "@/components/BoutonRetour";
-import BoutonPreferences from "@/components/BoutonPreferences";
 import BandeauHaut from "@/components/BandeauHaut";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -50,11 +50,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const joueur = await lireJoueurBandeau();
+
   return (
     <html
       lang="en"
@@ -62,13 +64,12 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
           <AuthRecoveryListener />
+          <BarreHaut joueurAuDepart={joueur} />
           <div style={{ paddingTop: "var(--marge-haut)", paddingBottom: "calc(70px + var(--marge-bas))" }}>{children}</div>
           <BandeauHaut />
           <Nav />
-          <NotificationBell />
           <EnregistrementPush />
           <BoutonRetour />
-          <BoutonPreferences />
           <Analytics />
         </body>
     </html>

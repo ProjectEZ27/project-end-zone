@@ -71,7 +71,11 @@ export default function NotificationBell() {
   useEffect(() => {
     const fermer = () => setOuvert(false)
     window.addEventListener('panneau-ouvert-preferences', fermer)
-    return () => window.removeEventListener('panneau-ouvert-preferences', fermer)
+    window.addEventListener('panneau-ouvert-menu', fermer)
+    return () => {
+      window.removeEventListener('panneau-ouvert-preferences', fermer)
+      window.removeEventListener('panneau-ouvert-menu', fermer)
+    }
   }, [])
 
   // Recharge à chaque changement de page, et à l'ouverture du panneau
@@ -138,11 +142,11 @@ export default function NotificationBell() {
         onClick={() => setOuvert((o) => !o)}
         style={{
           position: 'absolute',
-          top: 'calc(12px + var(--marge-haut))',
-          right: 'max(12px, calc(50% - 238px))', // alignée sur la colonne centrale du site, y compris sur grand écran
+          top: 12,
+          right: 'calc(max(12px, calc(50% - 238px)) + 42px)', // juste à gauche de la roue dentée
           zIndex: 200,
-          width: 40,
-          height: 40,
+          width: 36,
+          height: 36,
           borderRadius: '50%',
           border: '1px solid #33415a',
           background: 'rgba(22,35,63,0.92)',
@@ -185,7 +189,7 @@ export default function NotificationBell() {
           aria-label="Notifications"
           style={{
             position: 'fixed',
-            top: 'calc(60px + var(--marge-haut))',
+            top: 'calc(66px + var(--marge-haut))',
             right: 'max(12px, calc(50% - 238px))',
             left: 12,
             marginLeft: 'auto',

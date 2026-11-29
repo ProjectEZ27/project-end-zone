@@ -67,7 +67,7 @@ export async function retirerPhotoProfil() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
   await supabase.from('profiles').update({ photo_chemin: null }).eq('id', user.id)
-  revalidatePath('/profile')
+  revalidatePath('/', 'layout')
 }
 
 export async function retirerPhotoLigue(formData: FormData) {

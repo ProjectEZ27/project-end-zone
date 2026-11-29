@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { TbPencilMinus, TbShield, TbPhoto } from 'react-icons/tb'
-import { changerAvatar, changerPseudo, changerEquipeFavorite } from '@/app/profile/actions'
+import { TbShield, TbPhoto } from 'react-icons/tb'
+import { changerAvatar, changerEquipeFavorite } from '@/app/profile/actions'
 import { retirerPhotoProfil } from '@/app/photos/actions'
 import { NOMS_EQUIPES } from '@/lib/teamBadge'
 import { getCouleurAccent } from '@/lib/teamColors'
@@ -24,7 +24,7 @@ const EQUIPES_NFL = [
   'PHI','PIT','SEA','SF','TB','TEN','WAS',
 ]
 
-type Vue = 'menu' | 'pseudo' | 'equipe' | 'photo'
+type Vue = 'menu' | 'equipe' | 'photo'
 
 interface ModifierProfilProps {
   pseudo: string
@@ -37,7 +37,8 @@ interface ModifierProfilProps {
 
 /*
  * En-tête du profil : photo (un clic l'agrandit), pseudo, équipe favorite, et UN seul bouton
- * « Modifier mon profil » qui ouvre le choix pseudo / équipe favorite / photo ou avatar.
+ * « Modifier mon profil » qui ouvre le choix équipe favorite / photo ou avatar.
+ * Le pseudo se change dans « Mon compte ».
  */
 export default function ModifierProfil({
   pseudo,
@@ -68,7 +69,6 @@ export default function ModifierProfil({
 
   const titres: Record<Vue, string> = {
     menu: 'Que veux-tu modifier ?',
-    pseudo: 'Ton pseudo',
     equipe: 'Ton équipe favorite',
     photo: 'Ta photo ou ton avatar',
   }
@@ -96,12 +96,6 @@ export default function ModifierProfil({
           {vue === 'menu' && (
             <>
               <LigneChoix
-                icone={<TbPencilMinus size={18} />}
-                libelle="Pseudo"
-                valeur={pseudo}
-                onClick={() => setVue('pseudo')}
-              />
-              <LigneChoix
                 icone={<TbShield size={18} />}
                 libelle="Équipe favorite"
                 valeur={nomEquipe}
@@ -114,25 +108,6 @@ export default function ModifierProfil({
                 onClick={() => setVue('photo')}
               />
             </>
-          )}
-
-          {vue === 'pseudo' && (
-            <form action={changerPseudo}>
-              <input
-                type="text"
-                name="pseudo"
-                defaultValue={pseudo}
-                required
-                minLength={2}
-                maxLength={20}
-                aria-label="Nouveau pseudo"
-                style={styleChamp}
-              />
-              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                <button type="submit" style={styleBoutonValider}>Valider</button>
-                <button type="button" onClick={retourMenu} style={styleBoutonRetour}>Retour</button>
-              </div>
-            </form>
           )}
 
           {vue === 'equipe' && (

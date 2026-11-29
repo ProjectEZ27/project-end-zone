@@ -76,7 +76,7 @@ export default async function PageLigues({
         }} />
       </div>
 
-      <div style={{ maxWidth: 500, margin: '0 auto', padding: '64px 24px 100px', textAlign: 'center' }}>
+      <div style={{ maxWidth: 500, margin: '0 auto', padding: '24px 24px 100px', textAlign: 'center' }}>
         <h1 style={{ fontSize: 22, color: 'white', margin: '0 0 16px' }}>Mes ligues</h1>
 
         {tribunal && lecture.size > 0 && (

@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import styles from './LandingPage.module.css'
+import VideoPresentation from './VideoPresentation'
 
 // Page d'accueil des visiteurs (non connectés).
 // Images et vidéo : dossier public/landing/
@@ -22,7 +23,7 @@ export default function LandingPage() {
             </div>
             <div className={styles.tel}>
               <img src="/landing/pronos.jpg" alt="" />
-              <video src="/landing/teaser.mp4" poster="/landing/pronos.jpg" autoPlay muted loop playsInline aria-label="Présentation du jeu en vidéo" />
+              <VideoPresentation />
             </div>
           </div>
         </div>

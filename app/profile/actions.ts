@@ -33,7 +33,7 @@ export async function changerPseudo(formData: FormData) {
 
   const verification = verifierPseudo(formData.get('pseudo'))
   if (!verification.ok) {
-    redirect('/profile?error=' + encodeURIComponent(verification.message))
+    redirect('/compte/pseudo?error=' + encodeURIComponent(verification.message))
   }
   const nouveauPseudo = verification.pseudo
 
@@ -47,12 +47,12 @@ export async function changerPseudo(formData: FormData) {
       ? 'Ce pseudo est déjà pris par un autre joueur'
       : "Le pseudo n'a pas pu être changé, réessaie"
     if (error.code !== '23505') console.error('[changerPseudo]', error.message)
-    redirect('/profile?error=' + encodeURIComponent(message))
+    redirect('/compte/pseudo?error=' + encodeURIComponent(message))
   }
 
-  revalidatePath('/')
-  revalidatePath('/classement')
-  redirect('/profile')
+  // Tout le site affiche le pseudo, y compris le bandeau du haut
+  revalidatePath('/', 'layout')
+  redirect('/compte/pseudo?ok=1')
 }
 
 export async function changerAvatar(formData: FormData) {
@@ -79,6 +79,7 @@ export async function changerAvatar(formData: FormData) {
     redirect('/profile?error=' + encodeURIComponent("L'avatar n'a pas pu être changé, réessaie"))
   }
 
+  revalidatePath('/', 'layout')
   redirect('/profile')
 }
 export async function changerEquipeFavorite(formData: FormData) {

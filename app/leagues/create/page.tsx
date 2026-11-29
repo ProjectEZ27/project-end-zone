@@ -32,7 +32,7 @@ export default async function CreateLeague({ searchParams }: { searchParams: Pro
           background: 'linear-gradient(180deg, rgba(11,18,32,0.72) 0%, rgba(11,18,32,0.92) 100%)',
         }} />
       </div>
-      <div style={{ maxWidth: 400, margin: '0 auto', padding: '80px 24px 100px', textAlign: 'center', color: 'white' }}>
+      <div style={{ maxWidth: 400, margin: '0 auto', padding: '64px 24px 100px', textAlign: 'center', color: 'white' }}>
       <h1>🏈 Créer une ligue</h1>
       <p>Rassemble tes amis pour la saison NFL</p>
       {messageErreur && (

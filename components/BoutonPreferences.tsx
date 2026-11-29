@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
-import { TbSettings, TbX, TbBook, TbChevronRight, TbLogout } from 'react-icons/tb'
+import { TbSettings, TbX, TbBook, TbChevronRight } from 'react-icons/tb'
 import { lirePreferences, changerPreferenceRappel, type Preferences } from '@/app/preferences/actions'
 import { changerIntroAnimation } from '@/app/profile/introActions'
 
@@ -72,7 +72,6 @@ const titreSection: React.CSSProperties = {
 /**
  * Bouton « Préférences » (roue dentée, à côté de la cloche) et son panneau.
  * Le panneau peut aussi être ouvert depuis le profil (événement « ouvrir-preferences »).
- * Tout en bas du panneau : le bouton « Se déconnecter ».
  */
 export default function BoutonPreferences() {
   const supabase = createClient()
@@ -105,7 +104,11 @@ export default function BoutonPreferences() {
   useEffect(() => {
     const fermer = () => setOuvert(false)
     window.addEventListener('panneau-ouvert-cloche', fermer)
-    return () => window.removeEventListener('panneau-ouvert-cloche', fermer)
+    window.addEventListener('panneau-ouvert-menu', fermer)
+    return () => {
+      window.removeEventListener('panneau-ouvert-cloche', fermer)
+      window.removeEventListener('panneau-ouvert-menu', fermer)
+    }
   }, [])
 
   // Recharge les choix à chaque ouverture
@@ -150,11 +153,11 @@ export default function BoutonPreferences() {
         onClick={() => setOuvert((o) => !o)}
         style={{
           position: 'absolute',
-          top: 'calc(12px + var(--marge-haut))',
-          right: `calc(${ALIGNE} + 48px)`,
+          top: 12,
+          right: ALIGNE,
           zIndex: 200,
-          width: 40,
-          height: 40,
+          width: 36,
+          height: 36,
           borderRadius: '50%',
           border: '1px solid #33415a',
           background: 'rgba(22,35,63,0.92)',
@@ -175,7 +178,7 @@ export default function BoutonPreferences() {
           aria-label="Préférences"
           style={{
             position: 'fixed',
-            top: 'calc(60px + var(--marge-haut))',
+            top: 'calc(66px + var(--marge-haut))',
             right: ALIGNE,
             left: 12,
             marginLeft: 'auto',
@@ -260,30 +263,6 @@ export default function BoutonPreferences() {
             <TbChevronRight size={18} color="#9fb0c9" />
           </Link>
 
-          <div style={titreSection}>Compte</div>
-          <form action="/auth/logout" method="post">
-            <button
-              type="submit"
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '10px 12px',
-                background: 'transparent',
-                color: '#ff8a80',
-                border: '1px solid #8a2f2a',
-                borderRadius: 8,
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <TbLogout size={18} />
-              Se déconnecter
-            </button>
-          </form>
         </div>
       )}
     </>

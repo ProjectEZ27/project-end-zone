@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 export async function updateSession(request: NextRequest) {
   const code = request.nextUrl.searchParams.get('code')
-  if (code && request.nextUrl.pathname !== '/auth/callback') {
+  // « /compte/email-confirme » : retour du lien de changement d'adresse, à ne pas confondre avec un mot de passe oublié
+  if (code && !['/auth/callback', '/compte/email-confirme'].includes(request.nextUrl.pathname)) {
     const callbackUrl = new URL('/auth/callback', request.url)
     callbackUrl.searchParams.set('code', code)
     return NextResponse.redirect(callbackUrl)

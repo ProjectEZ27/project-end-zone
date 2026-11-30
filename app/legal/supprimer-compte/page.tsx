@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 // Dernière mise à jour du texte : à modifier à chaque changement
-const DATE_MAJ = '29/11/2026'
+const DATE_MAJ = '30/11/2026'
 
 export default function SupprimerCompte() {
   const lien: React.CSSProperties = { color: '#E8544C' }
@@ -33,7 +33,8 @@ export default function SupprimerCompte() {
         <ol>
           <li>Connecte-toi à ton compte.</li>
           <li>En haut à gauche, touche ton pseudo : le menu <strong>« Mon compte »</strong> s&apos;ouvre.</li>
-          <li>Choisis <strong>« Supprimer mon compte »</strong>, puis touche le lien du même nom.</li>
+          <li>Choisis <strong>« Conditions et données »</strong>.</li>
+          <li>En bas, touche <strong>« Supprimer mon compte »</strong>, puis le lien du même nom.</li>
           <li>Écris <strong>SUPPRIMER</strong> pour confirmer. Ton compte est effacé immédiatement.</li>
         </ol>
 
@@ -58,7 +59,8 @@ export default function SupprimerCompte() {
         <h2>In English</h2>
         <p>
           To delete your Project End Zone account: sign in, tap your nickname at the top left, then
-          &quot;Supprimer mon compte&quot;, tap the link of the same name and type SUPPRIMER to confirm. Your account and all associated data
+          &quot;Conditions et données&quot;, tap &quot;Supprimer mon compte&quot; at the bottom, tap the link of the same name
+          and type SUPPRIMER to confirm. Your account and all associated data
           (profile, predictions, leagues, photos, notification tokens) are deleted immediately. You can also
           request deletion by email at projectendzone27@gmail.com.
         </p>

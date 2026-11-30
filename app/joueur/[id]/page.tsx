@@ -1,12 +1,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import UserAvatar from '@/components/UserAvatar'
-import { NOMS_EQUIPES } from '@/lib/teamBadge'
 import { TbTargetArrow, TbTrendingUp, TbBallAmericanFootball, TbCalendarCheck, TbTrophy, TbCalendar, TbClock } from 'react-icons/tb'
 import { calculerClassementSaison } from '@/lib/scoring'
 import { getCouleurAccent } from '@/lib/teamColors'
 import { estMatchNul } from '@/lib/matchNul'
-import SloganIntro, { SloganBanner } from '@/components/SloganIntro'
+import SloganIntro from '@/components/SloganIntro'
+import CarteEquipeFavorite, { couleurEquipeProfil } from '@/components/CarteEquipeFavorite'
 
 export default async function PublicProfile({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -204,20 +204,16 @@ backgroundImage: profile.equipe_favorite
         }} />
       </div>
       <div style={{ maxWidth: 500, margin: '0 auto', padding: '24px 24px 100px', textAlign: 'center', color: 'white' }}>
-        <UserAvatar avatarId={profile.avatar_id ?? 1} size={110} userName={profile.pseudo} photoChemin={profile.photo_chemin ?? null} />
+        <span style={{ display: 'inline-flex', lineHeight: 0, borderRadius: '50%', border: `3px solid ${couleurEquipeProfil(profile.equipe_favorite ?? null)}` }}>
+          <UserAvatar avatarId={profile.avatar_id ?? 1} size={110} userName={profile.pseudo} photoChemin={profile.photo_chemin ?? null} />
+        </span>
         <h1 style={{ fontSize: 24, fontWeight: 700, marginTop: 8 }}>{profile.pseudo}</h1>
 
         {profile.equipe_favorite && (
-          <p style={{ fontSize: 12, color: '#9fb0c9', marginTop: 4 }}>
-            Équipe favorite :{' '}
-            <span style={{ color: accentColor, fontWeight: 600 }}>
-              {NOMS_EQUIPES[profile.equipe_favorite] ?? profile.equipe_favorite}
-            </span>
-          </p>
+          <div style={{ marginTop: 14 }}>
+            <CarteEquipeFavorite equipe={profile.equipe_favorite} titre="Son équipe" />
+          </div>
         )}
-
-        {/* Bandeau du slogan de l'équipe favorite */}
-        <SloganBanner team={profile.equipe_favorite ?? null} anime={animationActive} />
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 24 }}>
           {stats.map((s, i) => (

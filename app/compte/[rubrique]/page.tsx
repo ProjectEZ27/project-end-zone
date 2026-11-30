@@ -1,16 +1,18 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { TbChevronRight } from 'react-icons/tb'
+import { TbChevronRight, TbTrash } from 'react-icons/tb'
 import { createClient } from '@/lib/supabase/server'
 import { changerPseudo } from '@/app/profile/actions'
 import BoutonEnvoi from '@/components/BoutonEnvoi'
 import SupprimerCompte from '@/components/SupprimerCompte'
+import MaPhoto from '@/components/MaPhoto'
 import PasswordInput from '@/app/PasswordInput'
 import { PSEUDO_MIN, PSEUDO_MAX } from '@/lib/pseudo'
 import { changerEmail, changerMotDePasse } from '../actions'
 import CadreCompte from '../CadreCompte'
 
 const TITRES: Record<string, string> = {
+  'photo': 'Ma photo ou mon avatar',
   'pseudo': 'Mon pseudo',
   'email': 'Mon adresse e-mail',
   'mot-de-passe': 'Mot de passe',
@@ -45,7 +47,22 @@ export default async function PageCompte({
     pseudo = data?.pseudo ?? ''
   }
 
+  let photo = { pseudo: '', avatarId: 1, photoChemin: null as string | null, enAttente: false }
+  if (rubrique === 'photo') {
+    const [profil, attente] = await Promise.all([
+      supabase.from('profiles').select('pseudo, avatar_id, photo_chemin').eq('id', user.id).single(),
+      supabase.from('photos_perso').select('id').eq('type', 'profil').eq('cible', user.id).eq('statut', 'en_attente').limit(1),
+    ])
+    photo = {
+      pseudo: profil.data?.pseudo ?? '',
+      avatarId: profil.data?.avatar_id ?? 1,
+      photoChemin: profil.data?.photo_chemin ?? null,
+      enAttente: (attente.data ?? []).length > 0,
+    }
+  }
+
   const reussite: Record<string, string> = {
+    'photo': 'Ton avatar est enregistré.',
     'pseudo': 'Ton pseudo est changé.',
     'email': 'E-mail envoyé. Touche le lien reçu pour confirmer ta nouvelle adresse.',
     'mot-de-passe': 'Ton mot de passe est changé.',
@@ -58,6 +75,16 @@ export default async function PageCompte({
       )}
       {ok && reussite[rubrique] && (
         <p role="status" style={{ ...texte, color: '#6fd69b' }}>{reussite[rubrique]}</p>
+      )}
+
+      {rubrique === 'photo' && (
+        <MaPhoto
+          pseudo={photo.pseudo}
+          avatarId={photo.avatarId}
+          photoChemin={photo.photoChemin}
+          photoEnAttente={photo.enAttente}
+          userId={user.id}
+        />
       )}
 
       {rubrique === 'pseudo' && (
@@ -154,6 +181,22 @@ export default async function PageCompte({
               <TbChevronRight size={18} color="#9fb0c9" />
             </Link>
           ))}
+          <Link
+            href="/compte/supprimer"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '14px 0 4px',
+              borderTop: '1px solid #33415a',
+              textDecoration: 'none',
+              fontSize: 14,
+              color: '#ff8a80',
+            }}
+          >
+            <TbTrash size={18} />
+            Supprimer mon compte
+          </Link>
         </>
       )}
 

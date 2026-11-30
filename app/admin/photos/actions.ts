@@ -62,7 +62,7 @@ async function changerStatut(id: number, statut: 'validee' | 'refusee') {
     // Qui prévenir : le joueur (photo de profil) ou le commissaire (photo de ligue)
     let destinataire: string | null = null
     let sujet = 'Ta photo de profil'
-    let lien = '/profile'
+    let lien = '/compte/photo'
     if (photo.type === 'profil') {
       destinataire = String(photo.cible)
     } else {

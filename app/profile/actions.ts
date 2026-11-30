@@ -57,9 +57,12 @@ export async function changerPseudo(formData: FormData) {
 
 export async function changerAvatar(formData: FormData) {
   const avatar_id = parseInt(formData.get('avatar_id') as string) || 1
+  // Le choix peut venir de la page profil ou de « Mon compte » : on y retourne ensuite
+  const depuisCompte = formData.get('depuis') === 'compte'
+  const retour = depuisCompte ? '/compte/photo' : '/profile'
 
   if (avatar_id < 1 || avatar_id > 16) {
-    redirect('/profile?error=Avatar invalide')
+    redirect(retour + '?error=' + encodeURIComponent('Avatar invalide'))
   }
 
   const supabase = await createClient()
@@ -76,11 +79,11 @@ export async function changerAvatar(formData: FormData) {
 
   if (error) {
     console.error('[changerAvatar]', error.message)
-    redirect('/profile?error=' + encodeURIComponent("L'avatar n'a pas pu être changé, réessaie"))
+    redirect(retour + '?error=' + encodeURIComponent("L'avatar n'a pas pu être changé, réessaie"))
   }
 
   revalidatePath('/', 'layout')
-  redirect('/profile')
+  redirect(depuisCompte ? '/compte/photo?ok=1' : '/profile')
 }
 export async function changerEquipeFavorite(formData: FormData) {
   const nouvelleEquipe = (formData.get('equipe_favorite') as string)?.trim()

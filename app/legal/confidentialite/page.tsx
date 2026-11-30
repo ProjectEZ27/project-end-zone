@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 // Dernière mise à jour du texte : à modifier à chaque changement
-const DATE_MAJ = '29/11/2026'
+const DATE_MAJ = '30/11/2026'
 
 export default function Confidentialite() {
   const lien: React.CSSProperties = { color: '#E8544C' }
@@ -78,7 +78,7 @@ export default function Confidentialite() {
       <h2>Durée de conservation</h2>
       <p>
         Tes données sont conservées tant que ton compte existe. Tu peux le supprimer toi-même à tout moment
-        depuis « Mon compte », rubrique « Supprimer mon compte » : ton compte et toutes tes données
+        depuis « Mon compte », rubrique « Conditions et données », puis « Supprimer mon compte » : ton compte et toutes tes données
         (pronostics, ligues, réactions, photo) sont alors effacés immédiatement. Tu peux aussi le demander en
         écrivant à projectendzone27@gmail.com : nous le faisons dans un délai d&apos;un mois. Toutes les
         explications sont sur la page <Link href="/legal/supprimer-compte" style={lien}>Supprimer mon compte</Link>.

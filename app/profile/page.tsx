@@ -4,7 +4,7 @@ import LienPreferences from '@/components/LienPreferences'
 import ModifierProfil from '@/components/ModifierProfil'
 import { TbTargetArrow, TbTrendingUp, TbBallAmericanFootball, TbCalendarCheck, TbTrophy, TbCalendar, TbClock } from 'react-icons/tb'
 import { calculerClassementSaison } from '@/lib/scoring'
-import SloganIntro, { SloganBanner } from '@/components/SloganIntro'
+import SloganIntro from '@/components/SloganIntro'
 import { getCouleurAccent } from '@/lib/teamColors'
 import { estMatchNul } from '@/lib/matchNul'
 
@@ -27,15 +27,6 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
   const profile = profileResult.data
   const saison = saisonResult.data
   const prochainMatchData = prochainMatchResult.data
-    const { data: photoEnAttenteData } = await supabase
-    .from('photos_perso')
-    .select('id')
-    .eq('type', 'profil')
-    .eq('cible', user.id)
-    .eq('statut', 'en_attente')
-    .limit(1)
-  const photoEnAttente = (photoEnAttenteData ?? []).length > 0
-
   let pronosSuperBowlPreseason: string | null = null
   let pronosSuperBowlAvantPlayoffs: string | null = null
   let pronosMvp: string | null = null
@@ -197,8 +188,8 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
 
   return (
     <div style={{ position: 'relative', minHeight: '100dvh' }}>
-      {/* Explosion du slogan à l'arrivée (rejouée à chaque visite) */}
-      <SloganIntro key={user.id} team={profile?.equipe_favorite ?? null} enabled={animationActive} />
+      {/* Explosion du slogan à l'arrivée (rejouée à chaque visite et à chaque changement d'équipe) */}
+      <SloganIntro key={`${user.id}-${profile?.equipe_favorite ?? ''}`} team={profile?.equipe_favorite ?? null} enabled={animationActive} />
 
       <div style={{
         position: 'fixed',
@@ -224,8 +215,6 @@ backgroundImage: profile?.equipe_favorite
           pseudo={profile?.pseudo ?? 'Profil'}
           avatarId={profile?.avatar_id ?? 1}
           photoChemin={profile?.photo_chemin ?? null}
-          photoEnAttente={photoEnAttente}
-          userId={user.id}
           equipe={profile?.equipe_favorite ?? null}
         />
 
@@ -233,9 +222,6 @@ backgroundImage: profile?.equipe_favorite
           <p style={{ color: '#e05252', marginTop: 8 }}>⚠️ {errorMessage}</p>
         )}
 
-        {/* Bandeau du slogan de l'équipe favorite */}
-        <SloganBanner team={profile?.equipe_favorite ?? null} anime={animationActive} />
-        
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 24 }}>
           {stats.map((s, i) => (
             <div key={i} style={{

@@ -1,22 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { TbShield, TbPhoto } from 'react-icons/tb'
-import { changerAvatar, changerEquipeFavorite } from '@/app/profile/actions'
-import { retirerPhotoProfil } from '@/app/photos/actions'
+import { Anton } from 'next/font/google'
+import { TbArrowsExchange } from 'react-icons/tb'
+import { changerEquipeFavorite } from '@/app/profile/actions'
 import { NOMS_EQUIPES } from '@/lib/teamBadge'
-import { getCouleurAccent } from '@/lib/teamColors'
-import AvatarSelector from './AvatarSelector'
+import BoutonEnvoi from './BoutonEnvoi'
+import CarteEquipeFavorite, { couleurEquipeProfil, couleurTexte } from './CarteEquipeFavorite'
+import { PanneauModification, styleBoutonValider, styleBoutonRetour } from './PanneauModification'
 import UserAvatar from './UserAvatar'
-import PhotoUploader from './PhotoUploader'
-import {
-  BoutonModifier,
-  PanneauModification,
-  LigneChoix,
-  styleBoutonValider,
-  styleBoutonRetour,
-  styleChamp,
-} from './PanneauModification'
+
+const anton = Anton({ weight: '400', subsets: ['latin'] })
 
 const EQUIPES_NFL = [
   'ARI','ATL','BAL','BUF','CAR','CHI','CIN','CLE','DAL','DEN','DET','GB',
@@ -24,184 +18,109 @@ const EQUIPES_NFL = [
   'PHI','PIT','SEA','SF','TB','TEN','WAS',
 ]
 
-type Vue = 'menu' | 'equipe' | 'photo'
-
 interface ModifierProfilProps {
   pseudo: string
   avatarId: number
   photoChemin: string | null
-  photoEnAttente: boolean
-  userId: string
   equipe: string | null
 }
 
 /*
- * En-tête du profil : photo (un clic l'agrandit), pseudo, équipe favorite, et UN seul bouton
- * « Modifier mon profil » qui ouvre le choix équipe favorite / photo ou avatar.
- * Le pseudo se change dans « Mon compte ».
+ * En-tête du profil : photo (un clic l'agrandit), pseudo et carte de l'équipe favorite.
+ * Seule l'équipe se change ici, avec la grille des 32 équipes.
+ * La photo et le pseudo se changent dans « Mon compte ».
  */
-export default function ModifierProfil({
-  pseudo,
-  avatarId,
-  photoChemin,
-  photoEnAttente,
-  userId,
-  equipe,
-}: ModifierProfilProps) {
+export default function ModifierProfil({ pseudo, avatarId, photoChemin, equipe }: ModifierProfilProps) {
   const [ouvert, setOuvert] = useState(false)
-  const [vue, setVue] = useState<Vue>('menu')
-  const [avatarChoisi, setAvatarChoisi] = useState(avatarId)
-  const [montrerPhoto, setMontrerPhoto] = useState(false)
+  const [choix, setChoix] = useState(equipe)
 
-  const nomEquipe = equipe ? (NOMS_EQUIPES[equipe] ?? equipe) : 'aucune'
+  const basculer = () => {
+    setChoix(equipe)
+    setOuvert(!ouvert)
+  }
 
-  const fermer = () => {
+  async function enregistrer(formData: FormData) {
+    await changerEquipeFavorite(formData)
     setOuvert(false)
-    setVue('menu')
-    setAvatarChoisi(avatarId)
-    setMontrerPhoto(false)
-  }
-  const retourMenu = () => {
-    setVue('menu')
-    setAvatarChoisi(avatarId)
-    setMontrerPhoto(false)
-  }
-
-  const titres: Record<Vue, string> = {
-    menu: 'Que veux-tu modifier ?',
-    equipe: 'Ton équipe favorite',
-    photo: 'Ta photo ou ton avatar',
   }
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 8 }}>
-        <UserAvatar avatarId={avatarId} photoChemin={photoChemin} size={80} userName={pseudo} />
-        <h1 style={{ margin: 0 }}>{pseudo}</h1>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 18 }}>
+        <span style={{ display: 'flex', flex: 'none', lineHeight: 0, borderRadius: '50%', border: `3px solid ${couleurEquipeProfil(equipe)}` }}>
+          <UserAvatar avatarId={avatarId} photoChemin={photoChemin} size={80} userName={pseudo} />
+        </span>
+        <h1 style={{ margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{pseudo}</h1>
       </div>
 
-      <p style={{ fontSize: 12, color: '#9fb0c9', margin: '0 0 10px' }}>
-        Équipe favorite :{' '}
-        <span style={{ color: equipe ? getCouleurAccent(equipe) : '#C8352E', fontWeight: 600 }}>{nomEquipe}</span>
-      </p>
+      <CarteEquipeFavorite equipe={equipe} titre="Mon équipe" />
 
-      <BoutonModifier
-        libelle="Modifier mon profil"
-        ouvert={ouvert}
-        onClick={() => (ouvert ? fermer() : setOuvert(true))}
-      />
+      <div style={{ textAlign: 'right' }}>
+        <button
+          type="button"
+          onClick={basculer}
+          aria-expanded={ouvert}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '10px 2px',
+            background: 'none',
+            color: '#c9d4e5',
+            fontSize: 12,
+          }}
+        >
+          <TbArrowsExchange size={16} color="#FFB81C" />
+          <span style={{ borderBottom: '1px solid #FFB81C', paddingBottom: 2 }}>
+            {equipe ? "Changer d'équipe" : 'Choisir mon équipe'}
+          </span>
+        </button>
+      </div>
 
       {ouvert && (
-        <PanneauModification titre={titres[vue]} onFermer={fermer}>
-          {vue === 'menu' && (
-            <>
-              <LigneChoix
-                icone={<TbShield size={18} />}
-                libelle="Équipe favorite"
-                valeur={nomEquipe}
-                onClick={() => setVue('equipe')}
+        <PanneauModification titre="Choisis ton équipe" onFermer={() => setOuvert(false)}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+            {EQUIPES_NFL.map((code) => {
+              const couleur = couleurEquipeProfil(code)
+              const nom = NOMS_EQUIPES[code] ?? code
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setChoix(code)}
+                  aria-pressed={choix === code}
+                  aria-label={nom}
+                  style={{
+                    minWidth: 0,
+                    padding: '6px 1px',
+                    background: couleur,
+                    color: couleurTexte(couleur),
+                    border: `3px solid ${choix === code ? 'white' : couleur}`,
+                    borderRadius: 8,
+                  }}
+                >
+                  <span style={{ display: 'block', fontFamily: anton.style.fontFamily, fontWeight: 400, fontSize: 17 }}>{code}</span>
+                  <span style={{ display: 'block', fontSize: nom.length > 8 ? 'clamp(8px, 2.4vw, 11px)' : 'clamp(9px, 2.7vw, 11px)', fontWeight: 500, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
+                    {nom}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          <form action={enregistrer} style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <input type="hidden" name="equipe_favorite" value={choix ?? ''} />
+            {choix ? (
+              <BoutonEnvoi
+                style={{ ...styleBoutonValider, flex: 1, padding: 11 }}
+                texte={`Choisir les ${NOMS_EQUIPES[choix] ?? choix}`}
+                texteEnCours="Enregistrement…"
               />
-              <LigneChoix
-                icone={<TbPhoto size={18} />}
-                libelle="Photo ou avatar"
-                valeur={photoChemin ? 'Ma photo' : `Avatar ${avatarId}`}
-                onClick={() => setVue('photo')}
-              />
-            </>
-          )}
-
-          {vue === 'equipe' && (
-            <form action={changerEquipeFavorite} onSubmit={fermer}>
-              <select name="equipe_favorite" defaultValue={equipe ?? ''} required style={styleChamp}>
-                {!equipe && <option value="" disabled>Choisir une équipe</option>}
-                {EQUIPES_NFL.map((code) => (
-                  <option key={code} value={code}>
-                    {NOMS_EQUIPES[code] ?? code}
-                  </option>
-                ))}
-              </select>
-              <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                <button type="submit" style={styleBoutonValider}>Valider</button>
-                <button type="button" onClick={retourMenu} style={styleBoutonRetour}>Retour</button>
-              </div>
-            </form>
-          )}
-
-          {vue === 'photo' && (
-            <div>
-              <AvatarSelector selectedId={avatarChoisi} onSelect={setAvatarChoisi} />
-
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 12,
-                  padding: 12,
-                  backgroundColor: 'rgba(200, 53, 46, 0.1)',
-                  borderRadius: 6,
-                  margin: '12px 0',
-                }}
-              >
-                <UserAvatar avatarId={avatarChoisi} size={48} zoom={false} />
-                <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#999' }}>Avatar {avatarChoisi}/16</p>
-              </div>
-
-              <form action={changerAvatar} style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-                <input type="hidden" name="avatar_id" value={avatarChoisi} />
-                <button type="submit" style={styleBoutonValider}>Valider</button>
-                <button type="button" onClick={retourMenu} style={styleBoutonRetour}>Retour</button>
-              </form>
-
-              <div style={{ borderTop: '1px solid #33415a', marginTop: 16, paddingTop: 14, textAlign: 'center' }}>
-                <p style={{ margin: '0 0 8px', fontSize: 13, color: '#9fb0c9' }}>Ou utilise ta propre photo</p>
-
-                {photoEnAttente && (
-                  <p style={{ margin: '0 0 10px', fontSize: 12, color: '#f5c969' }}>
-                    Une photo est en attente de validation. Ton avatar actuel reste affiché en attendant.
-                  </p>
-                )}
-
-                {!montrerPhoto ? (
-                  <button
-                    type="button"
-                    onClick={() => setMontrerPhoto(true)}
-                    style={{
-                      padding: '8px 16px',
-                      backgroundColor: 'transparent',
-                      color: 'white',
-                      border: '1px dashed #C8352E',
-                      borderRadius: 6,
-                      cursor: 'pointer',
-                      fontSize: 13,
-                    }}
-                  >
-                    {photoChemin ? 'Changer ma photo' : 'Ajouter ma photo'}
-                  </button>
-                ) : (
-                  <PhotoUploader type="profil" cible={userId} onTermine={() => setMontrerPhoto(false)} />
-                )}
-
-                {photoChemin && (
-                  <form action={retirerPhotoProfil} style={{ marginTop: 12 }}>
-                    <button
-                      type="submit"
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#9fb0c9',
-                        fontSize: 12,
-                        textDecoration: 'underline',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      Retirer ma photo et revenir à l&apos;avatar
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-          )}
+            ) : (
+              <span style={{ flex: 1, alignSelf: 'center', fontSize: 13, color: '#9fb0c9' }}>Touche une équipe</span>
+            )}
+            <button type="button" onClick={() => setOuvert(false)} style={styleBoutonRetour}>Annuler</button>
+          </form>
         </PanneauModification>
       )}
     </div>

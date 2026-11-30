@@ -5,7 +5,7 @@ import styles from './MatchLine.module.css'
 import { selectPronostic } from '@/app/pronostics/actions'
 import { getCouleurEquipe } from '@/lib/teamColors'
 import DuelsExpert, { type StatsEquipe } from '@/components/DuelsExpert'
-import { TiretsForme, RondsForme, useEnvolForme } from '@/components/Forme'
+import { TiretsForme, RondsForme, useEnvolForme, legendeForme } from '@/components/Forme'
 import type { ResultatForme } from '@/lib/bilanEquipes'
 
 interface MatchLineProps {
@@ -84,8 +84,8 @@ export default function MatchLine({
   desc2,
   bilan1,
   bilan2,
-  forme1 = [],
-  forme2 = [],
+  forme1,
+  forme2,
   expert,
   infosAvantMatch = false,
 }: MatchLineProps) {
@@ -129,12 +129,13 @@ const libelleQT = tempsRestant === 'Mi-temps'
   const isPending = canClick && !optimisticSelectedTeam
   const notYetOpen = !ouvert && !locked && !finished
 
-  const aForme = forme1.length > 0 || forme2.length > 0
+  // Une liste vide compte aussi : en début de saison, les 5 cases sont grises
+  const aForme = forme1 != null || forme2 != null
   // La bande de tirets suit la même règle que le bilan : elle disparaît quand le match est terminé
   const bandeForme = !finished && aForme
   const aInfos = rank1 != null || rank2 != null || aForme
-  const colonne1 = rank1 != null || forme1.length > 0
-  const colonne2 = rank2 != null || forme2.length > 0
+  const colonne1 = rank1 != null || forme1 != null
+  const colonne2 = rank2 != null || forme2 != null
 
   const matchClasses = [
     styles.match,
@@ -196,10 +197,10 @@ const libelleQT = tempsRestant === 'Mi-temps'
       <Streaks side="left" />
       <Streaks side="right" />
 
-      {bandeForme && forme1.length > 0 && (
+      {bandeForme && forme1 && (
         <TiretsForme equipe={team1.code} forme={forme1} partis={infoOuverte} className={`${styles.bandeForme} ${styles.bandeGauche}`} />
       )}
-      {bandeForme && forme2.length > 0 && (
+      {bandeForme && forme2 && (
         <TiretsForme equipe={team2.code} forme={forme2} partis={infoOuverte} className={`${styles.bandeForme} ${styles.bandeDroite}`} />
       )}
 
@@ -314,7 +315,7 @@ const libelleQT = tempsRestant === 'Mi-temps'
                 <div className={styles.infoPanel} style={{ marginTop: 0 }}>
                   {colonne1 && (
                     <div className={styles.infoCol}>
-                      {forme1.length > 0 && <RondsForme equipe={team1.code} forme={forme1} />}
+                      {forme1 && <RondsForme equipe={team1.code} forme={forme1} />}
                       {rank1 != null && (
                         <span className={styles.rankValue}>
                           {team1.name} — {rank1}e sur 32 <span className={styles.rankNote}>(indicatif)</span>
@@ -326,7 +327,7 @@ const libelleQT = tempsRestant === 'Mi-temps'
                   {colonne1 && colonne2 && <div className={styles.infoDivider} />}
                   {colonne2 && (
                     <div className={styles.infoCol}>
-                      {forme2.length > 0 && <RondsForme equipe={team2.code} forme={forme2} />}
+                      {forme2 && <RondsForme equipe={team2.code} forme={forme2} />}
                       {rank2 != null && (
                         <span className={styles.rankValue}>
                           {team2.name} — {rank2}e sur 32 <span className={styles.rankNote}>(indicatif)</span>
@@ -338,7 +339,7 @@ const libelleQT = tempsRestant === 'Mi-temps'
                 </div>
                 {aForme && (
                   <div style={{ fontSize: 10, color: '#9fb0c9', marginTop: 4, textAlign: 'center' }}>
-                    Derniers matchs : le plus récent à droite
+                    {legendeForme(forme1 ?? [], forme2 ?? [])}
                   </div>
                 )}
               </div>

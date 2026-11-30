@@ -212,19 +212,25 @@ export default async function InfosEquipes({ searchParams }: { searchParams: Pro
           </p>
         ) : (
           <>
-          {matchsJoues.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '4px 12px', marginBottom: 14, fontSize: 11, color: '#c9cdd6' }}>
               <span style={{ width: '100%', textAlign: 'center' }}>
                 Les petits traits : les 5 derniers matchs, le plus récent à droite (en plus grand)
               </span>
-              {([['#3edb86', 'Victoire'], ['#ff5a4f', 'Défaite'], ['#ffb52e', 'Match nul']] as const).map(([couleur, mot]) => (
+              {([
+                ['#3edb86', 'Victoire'],
+                ['#ff5a4f', 'Défaite'],
+                ['#ffb52e', 'Match nul'],
+                // Le gris n'est expliqué que tant qu'une équipe a moins de 5 matchs
+                ...(classement.some((e) => calculerForme(matchsJoues, e.code).length < 5)
+                  ? [['rgba(255,255,255,0.28)', 'Pas encore joué']]
+                  : []),
+              ]).map(([couleur, mot]) => (
                 <span key={mot} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                   <span style={{ width: 14, height: 4, borderRadius: 2, background: couleur }} />
                   {mot}
                 </span>
               ))}
             </div>
-          )}
           {classement.map((equipe) => {
             const resume = RESUMES_EQUIPES[equipe.code]
             return (

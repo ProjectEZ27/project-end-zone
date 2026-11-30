@@ -1,6 +1,6 @@
 'use client'
 
-import { TiretsForme, RondsForme, useEnvolForme } from '@/components/Forme'
+import { TiretsForme, RondsForme, useEnvolForme, legendeForme } from '@/components/Forme'
 import type { ResultatForme } from '@/lib/bilanEquipes'
 
 interface RulesAccordionProps {
@@ -13,7 +13,7 @@ interface RulesAccordionProps {
 
 export default function RulesAccordion({ title, badge, defaultOpen = false, forme, children }: RulesAccordionProps) {
   const { racine, ouvert: open, changer } = useEnvolForme<HTMLDivElement>(defaultOpen)
-  const avecForme = !!forme && forme.length > 0
+  const avecForme = forme != null // liste vide en début de saison : 5 cases grises
 
   return (
     <div
@@ -76,7 +76,7 @@ export default function RulesAccordion({ title, badge, defaultOpen = false, form
             <div style={{ marginBottom: 12, textAlign: 'center' }}>
               <RondsForme equipe={title} forme={forme} />
               <div style={{ fontSize: 10, color: '#9fb0c9', marginTop: 4 }}>
-                Derniers matchs : le plus récent à droite
+                {legendeForme(forme)}
               </div>
             </div>
           )}

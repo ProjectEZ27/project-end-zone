@@ -42,6 +42,7 @@
 .tiretV { background-color: #3edb86; }
 .tiretD { background-color: #ff5a4f; }
 .tiretN { background-color: #ffb52e; }
+.tiretVide { background-color: rgba(255, 255, 255, 0.28); }
 
 .partis {
   visibility: hidden;
@@ -83,6 +84,7 @@
 .rondV { background-color: #23874b; }
 .rondD { background-color: #d23c34; }
 .rondN { background-color: #a86d00; }
+.rondVide { background-color: rgba(255, 255, 255, 0.16); }
 
 /* Les copies qui volent d'un endroit à l'autre */
 .vol {

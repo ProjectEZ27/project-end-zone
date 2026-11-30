@@ -8,6 +8,7 @@ import styles from './Forme.module.css'
  * « Forme des 5 derniers matchs ».
  * Fermé : 5 petits tirets de couleur. Ouvert : les tirets descendent dans la fiche
  * et deviennent des ronds avec V / D / N. Du plus ancien (gauche) au plus récent (droite, en plus grand).
+ * Il y a toujours 5 cases : en début de saison, les matchs pas encore joués sont gris, à gauche.
  */
 
 const DUREE = 550 // durée du vol d'un tiret, en millisecondes
@@ -15,8 +16,25 @@ const DECALAGE = 70 // départ de chaque tiret après le précédent
 
 const MOTS: Record<ResultatForme, string> = { V: 'victoire', D: 'défaite', N: 'nul' }
 
+const NOMBRE_CASES = 5
+
+// Complète à gauche avec des cases vides (null) : le plus récent reste à droite
+const enCases = (forme: ResultatForme[]): (ResultatForme | null)[] => [
+  ...Array<null>(Math.max(0, NOMBRE_CASES - forme.length)).fill(null),
+  ...forme,
+]
+
 const description = (forme: ResultatForme[]) =>
-  `Derniers matchs, du plus ancien au plus récent : ${forme.map((r) => MOTS[r]).join(', ')}`
+  forme.length === 0
+    ? 'Derniers matchs : aucun match joué pour le moment'
+    : `Derniers matchs, du plus ancien au plus récent : ${forme.map((r) => MOTS[r]).join(', ')}`
+
+/** La petite phrase sous les ronds, dans la fiche. */
+export function legendeForme(...formes: ResultatForme[][]) {
+  if (formes.every((f) => f.length === 0)) return 'Derniers matchs : aucun match joué pour le moment'
+  const incomplet = formes.some((f) => f.length < NOMBRE_CASES)
+  return `Derniers matchs : le plus récent à droite${incomplet ? ' · gris = pas encore joué' : ''}`
+}
 
 /** Les petits tirets. `partis` : vrai quand ils sont descendus dans la fiche. */
 export function TiretsForme({
@@ -42,8 +60,8 @@ export function TiretsForme({
         role="img"
         aria-label={description(forme)}
       >
-        {forme.map((r, i) => (
-          <span key={i} data-lettre={r} className={`${styles.tiret} ${styles[`tiret${r}`]}`} />
+        {enCases(forme).map((r, i) => (
+          <span key={i} data-lettre={r ?? ''} className={`${styles.tiret} ${styles[`tiret${r ?? 'Vide'}`]}`} />
         ))}
       </span>
     </span>
@@ -60,8 +78,8 @@ export function RondsForme({ equipe, forme }: { equipe: string; forme: ResultatF
       role="img"
       aria-label={description(forme)}
     >
-      {forme.map((r, i) => (
-        <span key={i} data-lettre={r} className={`${styles.rond} ${styles[`rond${r}`]}`}>
+      {enCases(forme).map((r, i) => (
+        <span key={i} data-lettre={r ?? ''} className={`${styles.rond} ${styles[`rond${r ?? 'Vide'}`]}`}>
           {r}
         </span>
       ))}

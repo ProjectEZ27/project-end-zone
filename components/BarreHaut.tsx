@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Anton } from 'next/font/google'
 import {
   TbChevronDown, TbPencilMinus, TbMail, TbKey, TbShield, TbMessage, TbTrash, TbLogout,
 } from 'react-icons/tb'
@@ -11,8 +10,6 @@ import { createClient } from '@/lib/supabase/client'
 import UserAvatar from './UserAvatar'
 import NotificationBell from './NotificationBell'
 import BoutonPreferences from './BoutonPreferences'
-
-const anton = Anton({ weight: '400', subsets: ['latin'] })
 
 export type JoueurBandeau = { pseudo: string; avatarId: number; photoChemin: string | null }
 
@@ -52,7 +49,7 @@ const styleLigne: React.CSSProperties = {
 
 /**
  * Bandeau du haut : à gauche l'avatar et le pseudo (menu « Mon compte » avec la déconnexion),
- * au centre le nom du site, à droite les notifications et les préférences.
+ * au centre le logo du site, à droite les notifications et les préférences.
  * Il reste toujours affiché, même quand on fait défiler la page.
  */
 export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBandeau | null }) {
@@ -190,24 +187,16 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
           <Link
             href="/"
             aria-label="Project End Zone, retour à l'accueil"
-            className={anton.className}
             style={{
               position: 'absolute',
               left: '50%',
               top: '50%',
               transform: 'translate(-50%, -50%)',
-              textAlign: 'center',
-              lineHeight: 1.1,
-              whiteSpace: 'nowrap',
-              textDecoration: 'none',
-              color: 'white',
+              lineHeight: 0,
             }}
           >
-            <span style={{ display: 'block', fontSize: 10, letterSpacing: 4, marginRight: -4, color: '#cfd6e4' }}>PROJECT</span>
-            <span style={{ display: 'block', fontSize: 18, letterSpacing: 1 }}>
-              END <span style={{ color: '#E0453D' }}>ZONE</span>
-            </span>
-            <span style={{ display: 'block', height: 2, background: '#C8352E', marginTop: 1 }} />
+            {/* width et height gardent la place pendant le chargement de l'image */}
+            <img src="/logo-bandeau.png" alt="" width={100} height={39} style={{ display: 'block' }} />
           </Link>
 
           <NotificationBell />

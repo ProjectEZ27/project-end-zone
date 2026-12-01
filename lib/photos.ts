@@ -1,3 +1,6 @@
+/** Nombre de photos de profil validées gardées par joueur */
+export const MAX_PHOTOS = 5
+
 export function urlPhoto(chemin: string) {
   // Un chemin qui commence par « / » est une image du site (ex. les écussons des régions)
   if (chemin.startsWith('/')) return chemin

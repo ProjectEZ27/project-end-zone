@@ -5,6 +5,7 @@ import { ADMIN_ID } from '@/lib/admin'
 import { revalidatePath } from 'next/cache'
 import { creerNotification, marquerNotificationLue } from '@/lib/notifications'
 import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { limiterPhotos } from '@/lib/menagePhotos'
 
 function stockage() {
   return createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!).storage
@@ -39,7 +40,7 @@ async function changerStatut(id: number, statut: 'validee' | 'refusee') {
   if (!user || user.id !== ADMIN_ID) return
   const { data: photo } = await supabase
     .from('photos_perso')
-    .select('type, cible, chemin')
+    .select('type, cible, chemin, remplace_id')
     .eq('id', id)
     .maybeSingle()
   if (!photo) return
@@ -57,6 +58,10 @@ async function changerStatut(id: number, statut: 'validee' | 'refusee') {
   const { error } = await supabase.from('photos_perso').update({ statut }).eq('id', id)
 
   if (!error) {
+    if (statut === 'validee' && photo.type === 'profil') {
+      await limiterPhotos(String(photo.cible), id, photo.remplace_id)
+    }
+
     await marquerNotificationLue(ADMIN_ID, `photo-a-valider:${photo.chemin}`)
 
     // Qui prévenir : le joueur (photo de profil) ou le commissaire (photo de ligue)

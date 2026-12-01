@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { TbChevronRight, TbTrash } from 'react-icons/tb'
 import { createClient } from '@/lib/supabase/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { estSaPhoto } from '@/lib/menagePhotos'
 import { changerPseudo } from '@/app/profile/actions'
 import BoutonEnvoi from '@/components/BoutonEnvoi'
 import SupprimerCompte from '@/components/SupprimerCompte'
@@ -47,22 +49,41 @@ export default async function PageCompte({
     pseudo = data?.pseudo ?? ''
   }
 
-  let photo = { pseudo: '', avatarId: 1, photoChemin: null as string | null, enAttente: false }
+  let photo = {
+    pseudo: '',
+    avatarId: 1,
+    photoChemin: null as string | null,
+    enAttente: null as { url: string | null; remplaceId: number | null } | null,
+    validees: [] as { id: number; chemin: string }[],
+  }
   if (rubrique === 'photo') {
-    const [profil, attente] = await Promise.all([
+    const [profil, attente, validees] = await Promise.all([
       supabase.from('profiles').select('pseudo, avatar_id, photo_chemin').eq('id', user.id).single(),
-      supabase.from('photos_perso').select('id').eq('type', 'profil').eq('cible', user.id).eq('statut', 'en_attente').limit(1),
+      supabase.from('photos_perso').select('chemin, remplace_id').eq('type', 'profil').eq('cible', user.id).eq('statut', 'en_attente').order('id', { ascending: false }).limit(1),
+      supabase.from('photos_perso').select('id, chemin').eq('type', 'profil').eq('cible', user.id).eq('statut', 'validee').order('created_at', { ascending: false }),
     ])
+    // La photo en attente est dans un dossier privé : lien temporaire (1 h) pour que le joueur revoie la sienne
+    const demande = attente.data?.[0]
+    let enAttente = null
+    if (demande) {
+      let url: string | null = null
+      if (estSaPhoto(demande.chemin, user.id)) {
+        const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+        const { data } = await admin.storage.from('photos-attente').createSignedUrl(demande.chemin, 3600)
+        url = data?.signedUrl ?? null
+      }
+      enAttente = { url, remplaceId: demande.remplace_id as number | null }
+    }
     photo = {
       pseudo: profil.data?.pseudo ?? '',
       avatarId: profil.data?.avatar_id ?? 1,
       photoChemin: profil.data?.photo_chemin ?? null,
-      enAttente: (attente.data ?? []).length > 0,
+      enAttente,
+      validees: validees.data ?? [],
     }
   }
 
   const reussite: Record<string, string> = {
-    'photo': 'Ton avatar est enregistré.',
     'pseudo': 'Ton pseudo est changé.',
     'email': 'E-mail envoyé. Touche le lien reçu pour confirmer ta nouvelle adresse.',
     'mot-de-passe': 'Ton mot de passe est changé.',
@@ -83,6 +104,7 @@ export default async function PageCompte({
           avatarId={photo.avatarId}
           photoChemin={photo.photoChemin}
           photoEnAttente={photo.enAttente}
+          photosValidees={photo.validees}
           userId={user.id}
         />
       )}

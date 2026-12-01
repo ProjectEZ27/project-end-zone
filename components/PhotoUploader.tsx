@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { envoyerPhoto } from '@/app/photos/actions'
+import { MAX_PHOTOS, urlPhoto } from '@/lib/photos'
 
 const APERCU = 180
 const TAILLE = 256
@@ -10,10 +11,15 @@ export default function PhotoUploader({
   type,
   cible,
   onTermine,
+  onAnnuler,
+  photosValidees = [],
 }: {
   type: 'profil' | 'ligue'
   cible: string
-  onTermine?: () => void
+  onTermine?: (message: string) => void
+  onAnnuler?: () => void
+  /** Photos de profil déjà validées : au maximum, il faut choisir celle à remplacer */
+  photosValidees?: { id: number; chemin: string }[]
 }) {
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [urlImage, setUrlImage] = useState<string | null>(null)
@@ -22,6 +28,9 @@ export default function PhotoUploader({
   const [envoi, setEnvoi] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [envoye, setEnvoye] = useState(false)
+  // Nouvelle photo cadrée, en attendant que le joueur choisisse celle qu'elle remplace
+  const [prete, setPrete] = useState<{ blob: Blob; url: string } | null>(null)
+  const [remplaceId, setRemplaceId] = useState<number | null>(null)
   const depart = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null)
 
   const echelle = image ? (APERCU / Math.min(image.naturalWidth, image.naturalHeight)) * zoom : 1
@@ -64,7 +73,10 @@ export default function PhotoUploader({
     depart.current = null
   }
 
-  async function envoyer() {
+  const fautRemplacer = type === 'profil' && photosValidees.length >= MAX_PHOTOS
+
+  /** Cadrage terminé : on prépare l'image, puis on l'envoie ou on demande laquelle remplacer */
+  async function valider() {
     if (!image) return
     setEnvoi(true)
     setMessage(null)
@@ -90,17 +102,31 @@ export default function PhotoUploader({
       return
     }
 
+    if (fautRemplacer) {
+      setEnvoi(false)
+      setRemplaceId(null)
+      setPrete({ blob, url: canvas.toDataURL('image/jpeg', 0.85) })
+      return
+    }
+    await envoyer(blob, null)
+  }
+
+  async function envoyer(blob: Blob, aRemplacer: number | null) {
+    setEnvoi(true)
+    setMessage(null)
+
     const fd = new FormData()
     fd.append('type', type)
     fd.append('cible', cible)
     fd.append('fichier', new File([blob], 'photo.jpg', { type: 'image/jpeg' }))
+    if (aRemplacer !== null) fd.append('remplace_id', String(aRemplacer))
 
     const res = await envoyerPhoto(fd)
     setEnvoi(false)
     setMessage(res.message)
     if (res.ok) {
       setEnvoye(true)
-      onTermine?.()
+      onTermine?.(res.message)
     }
   }
 
@@ -113,6 +139,69 @@ export default function PhotoUploader({
 
   if (envoye) {
     return <p style={{ fontSize: 13, color: '#f5c969', margin: 0 }}>{message}</p>
+  }
+
+  const annuler = onAnnuler && (
+    <button
+      type="button"
+      onClick={onAnnuler}
+      disabled={envoi}
+      style={{ display: 'block', margin: '12px auto 0', background: 'transparent', border: 'none', color: '#9fb0c9', fontSize: 12, textDecoration: 'underline', cursor: 'pointer' }}
+    >
+      Annuler
+    </button>
+  )
+
+  if (prete) {
+    return (
+      <div style={{ textAlign: 'center' }}>
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Tu as déjà {photosValidees.length} photos</p>
+        <p style={{ margin: '4px 0 12px', fontSize: 13, color: '#9fb0c9', lineHeight: 1.5 }}>
+          Touche celle que la nouvelle doit remplacer. Elle ne sera supprimée que si la nouvelle est validée.
+          {photosValidees.length > MAX_PHOTOS && ' Les plus anciennes en trop seront alors supprimées aussi.'}
+        </p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={prete.url} alt="Nouvelle photo" style={{ width: 64, height: 64, borderRadius: '50%', display: 'block', margin: '0 auto' }} />
+        <p style={{ margin: '4px 0 12px', fontSize: 12, color: '#9fb0c9' }}>Nouvelle photo</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 }}>
+          {photosValidees.map((p, i) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setRemplaceId(p.id)}
+              disabled={envoi}
+              aria-label={`Remplacer la photo ${i + 1}`}
+              aria-pressed={remplaceId === p.id}
+              style={{
+                width: '100%',
+                aspectRatio: '1 / 1',
+                padding: 2,
+                background: 'transparent',
+                border: `3px solid ${remplaceId === p.id ? '#C8352E' : '#33415a'}`,
+                borderRadius: '50%',
+                boxSizing: 'border-box',
+                cursor: 'pointer',
+              }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={urlPhoto(p.chemin)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%', display: 'block' }} />
+            </button>
+          ))}
+        </div>
+        {remplaceId !== null && (
+          <button
+            type="button"
+            onClick={() => envoyer(prete.blob, remplaceId)}
+            disabled={envoi}
+            style={{ ...bouton, width: '100%', marginTop: 14, padding: 11, fontSize: 14, borderRadius: 8, backgroundColor: '#C8352E', color: '#fff', border: 'none', opacity: envoi ? 0.6 : 1 }}
+          >
+            {envoi ? 'Envoi...' : 'Remplacer et envoyer'}
+          </button>
+        )}
+        {message && <p style={{ fontSize: 12, color: '#ff8f87', marginTop: 8 }}>{message}</p>}
+        {annuler}
+      </div>
+    )
   }
 
   return (
@@ -188,16 +277,17 @@ export default function PhotoUploader({
             </button>
             <button
               type="button"
-              onClick={envoyer}
+              onClick={valider}
               disabled={envoi}
               style={{ ...bouton, backgroundColor: '#C8352E', color: '#fff', border: 'none', opacity: envoi ? 0.6 : 1 }}
             >
-              {envoi ? 'Envoi...' : 'Envoyer pour validation'}
+              {envoi ? 'Envoi...' : fautRemplacer ? 'Continuer' : 'Envoyer pour validation'}
             </button>
           </div>
         </div>
       )}
       {message && <p style={{ fontSize: 12, color: '#ff8f87', marginTop: 8 }}>{message}</p>}
+      {annuler}
     </div>
   )
 }

@@ -4,6 +4,9 @@ import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { ADMIN_ID } from '@/lib/admin'
 import { creerNotification } from '@/lib/notifications'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
+import { retirerAnciennesDemandes } from '@/lib/menagePhotos'
+import { MAX_PHOTOS } from '@/lib/photos'
 
 export async function envoyerPhoto(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const supabase = await createClient()
@@ -27,6 +30,25 @@ export async function envoyerPhoto(formData: FormData): Promise<{ ok: boolean; m
     return { ok: false, message: 'Image invalide ou trop lourde.' }
   }
 
+  // Déjà le maximum de photos : le joueur doit dire laquelle la nouvelle remplacera si elle est validée
+  let remplaceId: number | null = null
+  if (type === 'profil') {
+    const { data: validees, error } = await supabase
+      .from('photos_perso')
+      .select('id')
+      .eq('type', 'profil')
+      .eq('cible', user.id)
+      .eq('statut', 'validee')
+    if (error) return { ok: false, message: "L'envoi a échoué, réessaie." }
+    if ((validees ?? []).length >= MAX_PHOTOS) {
+      const demande = Number(formData.get('remplace_id'))
+      if (!(validees ?? []).some((p) => p.id === demande)) {
+        return { ok: false, message: 'Choisis la photo à remplacer.' }
+      }
+      remplaceId = demande
+    }
+  }
+
   const dossier = type === 'profil' ? `profils/${user.id}` : `ligues/${cible}`
   // Nom impossible à deviner, et rangement dans le dossier PRIVÉ tant que la photo n'est pas validée
   const chemin = `${dossier}/${crypto.randomUUID()}.jpg`
@@ -36,8 +58,13 @@ export async function envoyerPhoto(formData: FormData): Promise<{ ok: boolean; m
     .upload(chemin, fichier, { contentType: 'image/jpeg' })
   if (erreurEnvoi) return { ok: false, message: "L'envoi a échoué, réessaie." }
 
-  const { error: erreurBase } = await supabase.from('photos_perso').insert({ type, cible, chemin })
+  const { data: demandeCreee, error: erreurBase } = await supabase
+    .from('photos_perso')
+    .insert({ type, cible, chemin, ...(remplaceId ? { remplace_id: remplaceId } : {}) })
+    .select('id')
+    .single()
   if (erreurBase) return { ok: false, message: "L'envoi a échoué, réessaie." }
+  if (type === 'profil') await retirerAnciennesDemandes(user.id, demandeCreee.id)
 
   // La notification part aussi quand l'administrateur envoie lui-même une photo (pour la valider depuis /admin/photos)
   let message = 'Une nouvelle photo est en attente de validation.'
@@ -58,6 +85,7 @@ export async function envoyerPhoto(formData: FormData): Promise<{ ok: boolean; m
   })
 
   revalidatePath('/profile')
+  revalidatePath('/compte/photo')
   if (type === 'ligue') revalidatePath(`/leagues/${cible}`)
   return { ok: true, message: 'Photo envoyée, elle sera visible après validation.' }
 }
@@ -68,6 +96,57 @@ export async function retirerPhotoProfil() {
   if (!user) return
   await supabase.from('profiles').update({ photo_chemin: null }).eq('id', user.id)
   revalidatePath('/', 'layout')
+}
+
+/** Remet comme photo de profil une photo que le joueur a déjà fait valider. */
+export async function reutiliserPhoto(id: number): Promise<{ ok: boolean; message: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, message: 'Tu dois être connecté.' }
+
+  const echec = { ok: false, message: "La photo n'a pas pu être changée, réessaie." }
+
+  // Seulement une photo de profil à soi, et déjà validée
+  const { data: photo } = await supabase
+    .from('photos_perso')
+    .select('chemin')
+    .eq('id', id)
+    .eq('type', 'profil')
+    .eq('cible', user.id)
+    .eq('statut', 'validee')
+    .maybeSingle()
+  if (!photo) return echec
+
+  // La base interdit au joueur d'écrire lui-même une photo sur son profil : c'est le serveur qui le fait, après la vérification ci-dessus
+  const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  const { error } = await admin.from('profiles').update({ photo_chemin: photo.chemin }).eq('id', user.id)
+  if (error) {
+    console.error('[reutiliserPhoto]', error.message)
+    return echec
+  }
+
+  revalidatePath('/', 'layout')
+  return { ok: true, message: 'Ta photo est changée.' }
+}
+
+/** Affiche un avatar à la place de la photo. La photo reste disponible dans « Mes photos ». */
+export async function choisirAvatar(avatarId: number): Promise<{ ok: boolean; message: string }> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, message: 'Tu dois être connecté.' }
+  if (!Number.isInteger(avatarId) || avatarId < 1 || avatarId > 16) return { ok: false, message: 'Avatar invalide.' }
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({ avatar_id: avatarId, photo_chemin: null })
+    .eq('id', user.id)
+  if (error) {
+    console.error('[choisirAvatar]', error.message)
+    return { ok: false, message: "L'avatar n'a pas pu être changé, réessaie." }
+  }
+
+  revalidatePath('/', 'layout')
+  return { ok: true, message: 'Ton avatar est affiché.' }
 }
 
 export async function retirerPhotoLigue(formData: FormData) {

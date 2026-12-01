@@ -81,6 +81,10 @@ export async function supprimerMonCompte(formData: FormData): Promise<{ ok: fals
     const { error } = await admin.from(table).delete().eq(colonne, uid)
     if (error) return echec(`suppression dans ${table}`, error.message)
   }
+  // Les signalements qui le visaient (ses blocages et ses propres signalements partent avec le compte).
+  // Une erreur ici est seulement notée : elle ne doit pas empêcher la suppression.
+  const { error: errSignalements } = await admin.from('signalements').delete().eq('cible_type', 'joueur').eq('cible_id', uid)
+  if (errSignalements) console.error('[supprimerMonCompte] signalements :', errSignalements.message)
   await supprimerDossier(admin.storage, 'photos', `profils/${uid}`)
   await supprimerDossier(admin.storage, 'photos-attente', `profils/${uid}`)
 

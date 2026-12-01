@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 // Dernière mise à jour du texte : à modifier à chaque changement
-const DATE_MAJ = '30/11/2026'
+const DATE_MAJ = '01/12/2026'
 
 export default function SupprimerCompte() {
   const lien: React.CSSProperties = { color: '#E8544C' }
@@ -50,6 +50,7 @@ export default function SupprimerCompte() {
           <li>Tes pronostics, tes pronostics spéciaux, tes scores et ta place dans les classements</li>
           <li>Tes adhésions aux ligues, tes réactions et tes notifications</li>
           <li>Les appareils enregistrés pour recevoir les notifications</li>
+          <li>Les joueurs que tu as bloqués, et les signalements que tu as envoyés ou qui te visaient</li>
         </ul>
         <p>
           Si tu es commissaire d&apos;une ligue, le membre le plus ancien reprend ce rôle. Une ligue dont tu es

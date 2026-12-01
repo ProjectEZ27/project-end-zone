@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache'
 import { NOMS_EQUIPES } from './teamBadge'
 import { calculerClassementSemaine, calculerClassementSaison } from './scoring'
 import { estMatchNul } from './matchNul'
+import { PSEUDO_BLOQUE } from './moderation'
 
 /*
  * Journal du mardi — version « banque de phrases ».
@@ -295,7 +296,8 @@ async function chargerBanque(supabase: SupabaseClient): Promise<{ banque: Phrase
 export async function genererJournalSemaine(
   supabase: SupabaseClient,
   semaine_id: number,
-  membreIds: string[]
+  membreIds: string[],
+  masques: string[] = [] // joueurs bloqués par celui qui lit : leur pseudo n'apparaît pas
 ): Promise<JournalSemaine> {
   const { data: matchs } = await supabase.from('matchs').select('*').eq('semaine_id', semaine_id)
   if (!matchs || matchs.length === 0) return VIDE
@@ -364,7 +366,7 @@ export async function genererJournalSemaine(
   const favoriMap = new Map<string, string>(
     (profiles ?? []).filter((p) => p.equipe_favorite).map((p) => [p.id, p.equipe_favorite])
   )
-  const pseudo = (id: string) => pseudoMap.get(id) ?? 'Un joueur'
+  const pseudo = (id: string) => (masques.includes(id) ? PSEUDO_BLOQUE : pseudoMap.get(id) ?? 'Un joueur')
 
   // ----- Le hasard est figé par semaine et par ligue -----
   const hasard = generateur(graine(`${semaine_id}|${[...membreIds].sort().join(',')}`))
@@ -757,16 +759,18 @@ export async function genererJournalSemaine(
 export async function journalSemaineRapide(
   supabase: SupabaseClient,
   semaine_id: number,
-  membreIds: string[]
+  membreIds: string[],
+  masques: string[] = []
 ): Promise<JournalSemaine> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const cle = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !cle) return genererJournalSemaine(supabase, semaine_id, membreIds)
+  if (!url || !cle) return genererJournalSemaine(supabase, semaine_id, membreIds, masques)
 
   const membresTries = [...membreIds].sort()
+  const masquesTries = masques.filter((id) => membresTries.includes(id)).sort()
   const enCache = unstable_cache(
-    async () => genererJournalSemaine(createClient(url, cle), semaine_id, membresTries),
-    ['journal-semaine', String(semaine_id), membresTries.join(',')],
+    async () => genererJournalSemaine(createClient(url, cle), semaine_id, membresTries, masquesTries),
+    ['journal-semaine', String(semaine_id), membresTries.join(','), ...(masquesTries.length > 0 ? [`masques:${masquesTries.join(',')}`] : [])],
     { revalidate: 3600 }
   )
   return enCache()

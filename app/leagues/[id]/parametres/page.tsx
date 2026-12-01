@@ -4,6 +4,7 @@ import { modifierLigue } from './actions'
 import LeagueSubNav from '@/components/LeagueSubNav'
 import DeleteLeagueButton from '@/components/DeleteLeagueButton'
 import ChoixTailleLigue from '@/components/ChoixTailleLigue'
+import { lireBloques, masquerProfils } from '@/lib/blocages'
  
 export const dynamic = 'force-dynamic'
 export default async function ParametresLigue({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
@@ -79,6 +80,9 @@ export default async function ParametresLigue({ params, searchParams }: { params
         .select('id, pseudo')
         .in('id', userIds)
  
+      // Joueurs bloqués : pseudo masqué pour celui qui regarde
+      const visibles = masquerProfils(await lireBloques(user.id), profiles)
+
       // 5. Nombre de pronostics déjà faits par chaque membre (sans voir les équipes choisies)
       const { data: comptes } = await supabase.rpc('compte_pronos_ligue', {
         p_ligue: Number(id),
@@ -90,7 +94,7 @@ export default async function ParametresLigue({ params, searchParams }: { params
  
       for (const uid of userIds) {
         const fait = faitsParJoueur.get(uid) ?? 0
-        const pseudo = profiles?.find((p) => p.id === uid)?.pseudo ?? 'Joueur inconnu'
+        const pseudo = visibles.find((p) => p.id === uid)?.pseudo ?? 'Joueur inconnu'
         if (fait < totalMatchs) {
           retardataires.push({ id: uid, pseudo, fait, total: totalMatchs })
         } else {

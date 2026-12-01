@@ -5,6 +5,7 @@ import { TbChevronRight } from 'react-icons/tb'
 import UserAvatar from '@/components/UserAvatar'
 import { REGIONS } from '@/lib/regions'
 import { chargerClassementRegions, formaterMoyenne } from '@/lib/classementRegions'
+import { lireBloques, masquerLignes } from '@/lib/blocages'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,8 @@ export default async function ClassementUneRegion({ params }: { params: Promise<
   const donnees = saison ? await chargerClassementRegions(supabase, saison.id) : null
   const stat = donnees?.regions.find((r) => r.code === code)
   const actifs = stat?.actifs ?? []
-  const liste = actifs.slice(0, TAILLE_MAX)
+  // Joueurs bloqués : pseudo et photo masqués pour celui qui regarde
+  const liste = masquerLignes(await lireBloques(user.id), actifs.slice(0, TAILLE_MAX))
 
   const couleurRang = (rang: number) => (rang === 1 ? '#EF9F27' : rang === 2 ? '#B9C1CC' : rang === 3 ? '#B5651D' : '#33415a')
 

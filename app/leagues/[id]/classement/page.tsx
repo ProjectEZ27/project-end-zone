@@ -3,6 +3,7 @@ import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import { calculerClassementSaison, calculerClassementSemaine, calculerHistoriqueSemaines } from '@/lib/scoring'
 import { trouverSemaineReference, calculerDeltas, type SemaineReference } from '@/lib/mouvements'
+import { lireBloques, masquerLignes, masquerProfils } from '@/lib/blocages'
 import LeagueSubNav from '@/components/LeagueSubNav'
 import UserAvatar from '@/components/UserAvatar'
 import TeamStripe, { largeurBandes } from '@/components/TeamStripe'
@@ -133,6 +134,11 @@ export default async function ClassementLigue({
     }
   }
 
+  // Joueurs bloqués : pseudo et photo masqués pour celui qui regarde
+  const bloques = await lireBloques(user.id)
+  lignes = masquerLignes(bloques, lignes)
+  if (historique) historique = { ...historique, lignes: masquerLignes(bloques, historique.lignes) }
+
   // Animation du mardi : seulement si la semaine est complète et si le joueur n'a pas désactivé les animations
   const { data: monProfil } = await supabase
     .from('profiles')
@@ -148,7 +154,7 @@ export default async function ClassementLigue({
     ? await supabase.from('profiles').select('id, avatar_id, photo_chemin, equipe_favorite').in('id', idsPourAvatars)
     : { data: [] as any[] }
   const avatarMap = new Map((profils ?? []).map((p) => [p.id, p.avatar_id ?? 1]))
-  const photoMap = new Map((profils ?? []).map((p) => [p.id, p.photo_chemin ?? null]))
+  const photoMap = new Map(masquerProfils(bloques, profils).map((p) => [p.id, p.photo_chemin ?? null]))
   const equipeMap = new Map((profils ?? []).map((p) => [p.id, p.equipe_favorite ?? null]))
 
   const totalPages = Math.max(1, Math.ceil(lignes.length / TAILLE_PAGE))

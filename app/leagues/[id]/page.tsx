@@ -15,6 +15,8 @@ import {
   TbX,
 } from 'react-icons/tb'
 import { journalSemaineRapide } from '@/lib/journal'
+import { lireBloques, masquerProfils } from '@/lib/blocages'
+import MenuModeration from '@/components/MenuModeration'
 import JournalDuMardi from '@/components/JournalDuMardi'
 import LeagueSwitcher from '@/components/LeagueSwitcher'
 import { liguesPourMenu, tribunalActuel, liguesTribunalLu } from '@/lib/accueil'
@@ -106,18 +108,21 @@ export default async function LeagueDetail({ params, searchParams }: { params: P
 
   // Pseudos des demandes d'adhésion et journal de la semaine : en même temps aussi
   const adhesionsData = adhesionsDataRes.data ?? []
+  // Joueurs bloqués : pseudo et réactions masqués pour celui qui regarde
+  const bloques = await lireBloques(user.id)
+
   const [profilesDemandes, journal] = await Promise.all([
     adhesionsData.length > 0
       ? supabase.from('profiles').select('id, pseudo').in('id', adhesionsData.map((a) => a.utilisateur_id)).then((r) => r.data ?? [])
       : Promise.resolve([] as { id: string; pseudo: string }[]),
     semaineDuJournal
-      ? journalSemaineRapide(supabase, semaineDuJournal, membreIdsLigue)
+      ? journalSemaineRapide(supabase, semaineDuJournal, membreIdsLigue, [...bloques])
       : Promise.resolve({ semaine: '', articles: [], nomTribunal: 'Tribunal du mardi', exceptionnel: false }),
   ])
 
   const demandes: any[] = adhesionsData.map((a) => ({
     ...a,
-    pseudo: profilesDemandes.find((p) => p.id === a.utilisateur_id)?.pseudo ?? 'Joueur inconnu',
+    pseudo: masquerProfils(bloques, profilesDemandes).find((p) => p.id === a.utilisateur_id)?.pseudo ?? 'Joueur inconnu',
   }))
 
   const pastilles = [
@@ -144,6 +149,7 @@ export default async function LeagueDetail({ params, searchParams }: { params: P
     const pseudos = new Map((profilsMembres ?? []).map((p) => [p.id, p.pseudo as string]))
     const parArticle: Record<string, { emoji: string; utilisateur_id: string; pseudo: string }[]> = {}
     for (const r of reacs ?? []) {
+      if (bloques.has(r.utilisateur_id)) continue
       if (!parArticle[r.article_id]) parArticle[r.article_id] = []
       parArticle[r.article_id].push({ emoji: r.emoji, utilisateur_id: r.utilisateur_id, pseudo: pseudos.get(r.utilisateur_id) ?? 'Joueur' })
     }
@@ -157,6 +163,9 @@ export default async function LeagueDetail({ params, searchParams }: { params: P
   }
 
   return (
+    <>
+    {/* « Signaler cette ligue » : pas pour son commissaire, ni pour les ligues ouvertes et les régions */}
+    {!estCommissaire && !ouverte && <MenuModeration cible="ligue" id={id} nom={league.nom} />}
     <div style={{ position: 'relative', minHeight: '100dvh' }}>
       <div style={{
         position: 'fixed',
@@ -296,5 +305,6 @@ export default async function LeagueDetail({ params, searchParams }: { params: P
         )}
       </div>
     </div>
+    </>
   )
 }

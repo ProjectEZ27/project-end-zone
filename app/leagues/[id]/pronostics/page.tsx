@@ -7,6 +7,7 @@ import PicksColumns from '@/components/PicksColumns'
 import LeagueSubNav from '@/components/LeagueSubNav'
 import { orienter } from '@/lib/domicile'
 import BarreSemaines from '@/components/BarreSemaines'
+import { lireBloques, masquerProfils } from '@/lib/blocages'
 
 export default async function LeaguePronostics({
   params,
@@ -100,7 +101,8 @@ export default async function LeaguePronostics({
     .select('id, pseudo')
     .in('id', membreIds)
 
-  const pseudoParId = new Map((profilesData ?? []).map((p) => [p.id, p.pseudo]))
+  // Joueurs bloqués : pseudo masqué pour celui qui regarde
+  const pseudoParId = new Map(masquerProfils(await lireBloques(user.id), profilesData).map((p) => [p.id, p.pseudo]))
 
   const { data: pronosticsLigue } = matchIds.length > 0
     ? await supabase

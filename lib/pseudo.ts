@@ -1,3 +1,5 @@
+import { contientMotInterdit } from './motsInterdits'
+
 export const PSEUDO_MIN = 2
 export const PSEUDO_MAX = 20
 
@@ -12,6 +14,9 @@ export function verifierPseudo(brut: unknown): { ok: true; pseudo: string } | { 
   }
   if (/[<>]/.test(pseudo) || /[\u0000-\u001f\u007f]/.test(pseudo)) {
     return { ok: false, message: 'Le pseudo contient un caractère interdit' }
+  }
+  if (contientMotInterdit(pseudo)) {
+    return { ok: false, message: 'Ce pseudo contient un mot interdit, choisis-en un autre' }
   }
   return { ok: true, pseudo }
 }

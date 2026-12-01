@@ -1,5 +1,6 @@
 import Image from 'next/image'
-import { urlPhoto } from '@/lib/photos'
+import { TbUserOff } from 'react-icons/tb'
+import { urlPhoto, PHOTO_BLOQUEE } from '@/lib/photos'
 import AgrandirAuClic from './AgrandirAuClic'
 
 interface UserAvatarProps {
@@ -22,6 +23,29 @@ export default function UserAvatar({
   photoChemin = null,
   zoom = true,
 }: UserAvatarProps) {
+  // Joueur bloqué : ni photo ni avatar
+  if (photoChemin === PHOTO_BLOQUEE) {
+    return (
+      <span
+        role="img"
+        aria-label="Joueur bloqué"
+        style={{
+          width: size,
+          height: size,
+          borderRadius: '50%',
+          background: '#33415a',
+          color: '#9fb0c9',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <TbUserOff size={Math.round(size * 0.5)} />
+      </span>
+    )
+  }
+
   const validAvatarId = Math.max(1, Math.min(16, avatarId))
   const peutAgrandir = zoom && !clickable && !onClick && size >= 40
 

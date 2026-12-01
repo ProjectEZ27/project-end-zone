@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { envoyerEmailAuJoueur } from '@/lib/emails'
 import { creerNotification } from '@/lib/notifications'
+import { lireBloques } from '@/lib/blocages'
  
 export async function joinLeague(formData: FormData) {
   const supabase = await createClient()
@@ -80,11 +81,13 @@ export async function joinLeague(formData: FormData) {
     .maybeSingle()
   if (ligueDemandee?.commissaire_id && ligueDemandee.commissaire_id !== user.id) {
     const { data: demandeur } = await supabase.from('profiles').select('pseudo').eq('id', user.id).maybeSingle()
+    // Si le commissaire a bloqué ce joueur, son pseudo n'apparaît pas dans la notification
+    const bloque = (await lireBloques(ligueDemandee.commissaire_id)).has(user.id)
     await creerNotification({
       userId: ligueDemandee.commissaire_id,
       type: 'ligue',
       titre: "Nouvelle demande d'adhésion",
-      message: `${demandeur?.pseudo ?? 'Un joueur'} veut rejoindre ta ligue ${ligueDemandee.nom}.`,
+      message: `${(!bloque && demandeur?.pseudo) || 'Un joueur'} veut rejoindre ta ligue ${ligueDemandee.nom}.`,
       lien: `/leagues/${ligue_id}`,
       cle: `demande-adhesion:${ligue_id}:${user.id}`,
     })

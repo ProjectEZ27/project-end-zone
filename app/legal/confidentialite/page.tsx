@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 // Dernière mise à jour du texte : à modifier à chaque changement
-const DATE_MAJ = '30/11/2026'
+const DATE_MAJ = '01/12/2026'
 
 export default function Confidentialite() {
   const lien: React.CSSProperties = { color: '#E8544C' }
@@ -37,6 +37,7 @@ export default function Confidentialite() {
         <li>Ton pseudo, ton avatar, ton équipe favorite et ta photo de profil si tu en envoies une</li>
         <li>Tes pronostics, tes scores, tes ligues et tes réactions</li>
         <li>Tes préférences (rappels, notifications, animations)</li>
+        <li>Les joueurs que tu bloques et les signalements que tu envoies</li>
         <li>Si tu utilises l&apos;appli sur téléphone et que tu acceptes les notifications : un identifiant technique de ton téléphone, pour t&apos;envoyer ces notifications</li>
         <li>Des données techniques de connexion, nécessaires à la sécurité du site et des applications</li>
       </ul>

@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import { calculerClassementSaison } from '@/lib/scoring'
+import { lireBloques, masquerLignes, masquerProfils } from '@/lib/blocages'
 import { trouverSemaineReference, calculerDeltas } from '@/lib/mouvements'
 import Link from 'next/link'
 import UserAvatar from '@/components/UserAvatar'
@@ -106,8 +107,12 @@ export default async function Classement({
   const scope = ligueSelectionnee ? `ligue-${ligueSelectionnee.id}` : 'general'
   const cleAnimation = `pez-mvt-${user.id}-${scope}-${semaineRef?.id ?? 0}`
  
+  // Joueurs bloqués : pseudo et photo masqués pour celui qui regarde
+  const bloques = await lireBloques(user.id)
+  classement = masquerLignes(bloques, classement)
+
   const avatarMap = new Map((profils ?? []).map((p) => [p.id, p.avatar_id ?? 1]))
-  const photoMap = new Map((profils ?? []).map((p) => [p.id, p.photo_chemin ?? null]))
+  const photoMap = new Map(masquerProfils(bloques, profils).map((p) => [p.id, p.photo_chemin ?? null]))
   const equipeMap = new Map((profils ?? []).map((p) => [p.id, p.equipe_favorite ?? null]))
  
   const totalPages = Math.max(1, Math.ceil(classement.length / TAILLE_PAGE))

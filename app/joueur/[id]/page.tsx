@@ -6,6 +6,11 @@ import { calculerClassementSaison } from '@/lib/scoring'
 import { getCouleurAccent } from '@/lib/teamColors'
 import { estMatchNul } from '@/lib/matchNul'
 import SloganIntro from '@/components/SloganIntro'
+import MenuModeration from '@/components/MenuModeration'
+import BoutonDebloquer from '@/components/BoutonDebloquer'
+import { lireBloques } from '@/lib/blocages'
+import { PHOTO_BLOQUEE } from '@/lib/photos'
+import { PSEUDO_BLOQUE } from '@/lib/moderation'
 import CarteEquipeFavorite, { couleurEquipeProfil } from '@/components/CarteEquipeFavorite'
 
 export default async function PublicProfile({ params }: { params: Promise<{ id: string }> }) {
@@ -25,6 +30,19 @@ export default async function PublicProfile({ params }: { params: Promise<{ id: 
 
   if (!profile) {
     notFound()
+  }
+
+  // Joueur bloqué : on n'affiche ni son pseudo, ni sa photo, ni son profil
+  if (visiteur && visiteur.id !== id && (await lireBloques(visiteur.id)).has(id)) {
+    return (
+      <div style={{ maxWidth: 500, margin: '0 auto', padding: '56px 24px 100px', textAlign: 'center', color: 'white' }}>
+        <MenuModeration cible="joueur" id={id} nom={PSEUDO_BLOQUE} bloque />
+        <UserAvatar avatarId={1} size={110} photoChemin={PHOTO_BLOQUEE} />
+        <h1 style={{ fontSize: 24, fontWeight: 700, margin: '12px 0 6px' }}>{PSEUDO_BLOQUE}</h1>
+        <p style={{ fontSize: 13, color: '#9fb0c9', marginBottom: 22 }}>Son pseudo et sa photo sont masqués pour toi.</p>
+        <BoutonDebloquer id={id} />
+      </div>
+    )
   }
 
   // Réglage « Animation d'arrivée sur les profils » du joueur connecté (activé par défaut)
@@ -181,7 +199,12 @@ export default async function PublicProfile({ params }: { params: Promise<{ id: 
   const accentColor = profile.equipe_favorite ? getCouleurAccent(profile.equipe_favorite) : '#C8352E'
 
   return (
+    <>
+    {/* Les trois points : signaler ou bloquer (jamais sur sa propre fiche). Placés hors du cadre de la page,
+        pour s'aligner avec le bouton retour. */}
+    {visiteur && visiteur.id !== profile.id && <MenuModeration cible="joueur" id={profile.id} nom={profile.pseudo} />}
     <div style={{ position: 'relative', minHeight: '100dvh' }}>
+
       {/* Explosion du slogan à l'arrivée (rejouée à chaque profil visité) */}
       <SloganIntro key={profile.id} team={profile.equipe_favorite ?? null} enabled={animationActive} />
 
@@ -393,5 +416,6 @@ backgroundImage: profile.equipe_favorite
         </div>
       </div>
     </div>
+    </>
   )
 }

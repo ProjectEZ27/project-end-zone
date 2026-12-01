@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 // Dernière mise à jour du texte : à modifier à chaque changement
-const DATE_MAJ = '29/11/2026'
+const DATE_MAJ = '01/12/2026'
 
 export default function CGU() {
   const lien: React.CSSProperties = { color: '#E8544C' }
@@ -54,6 +54,13 @@ export default function CGU() {
         d&apos;injurieux, de haineux, de trompeur ou d&apos;illégal, ni l&apos;image d&apos;une personne sans
         son accord. Le joueur garantit qu&apos;il a le droit d&apos;utiliser les photos qu&apos;il envoie. Les
         photos sont vérifiées avant d&apos;être affichées et peuvent être refusées.
+      </p>
+      <p>
+        Chaque joueur peut signaler un autre joueur ou une ligue, et bloquer un joueur, avec les
+        trois points en haut de sa fiche ou de la page de la ligue. Les signalements sont examinés
+        par l&apos;éditeur, qui peut changer un pseudo ou un nom de ligue, retirer une photo ou
+        suspendre un compte qui ne respecte pas ces règles. Certains mots sont refusés
+        automatiquement dans les pseudos et les noms de ligue.
       </p>
 
       <h2>5. Ligues</h2>

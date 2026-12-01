@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
 import LeagueSubNav from '@/components/LeagueSubNav'
+import { lireBloques, masquerProfils } from '@/lib/blocages'
 
 export default async function MembresLigue({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -42,9 +43,12 @@ export default async function MembresLigue({ params }: { params: Promise<{ id: s
         .select('id, pseudo')
         .in('id', userIds)
 
+      // Joueurs bloqués : pseudo masqué pour celui qui regarde
+      const visibles = masquerProfils(await lireBloques(user.id), profiles)
+
       membres = adhesions.map((a) => ({
         id: a.utilisateur_id,
-        pseudo: profiles?.find((p) => p.id === a.utilisateur_id)?.pseudo ?? 'Joueur inconnu',
+        pseudo: visibles.find((p) => p.id === a.utilisateur_id)?.pseudo ?? 'Joueur inconnu',
         date_entree: a.date_entree,
       }))
     }

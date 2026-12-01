@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
 import { ADMIN_ID } from '@/lib/admin'
@@ -62,6 +63,9 @@ export default async function AdminPhotos() {
         <h1 style={{ fontSize: 22, marginBottom: 4 }}>Photos à valider</h1>
         <p style={{ color: '#9fb0c9', fontSize: 13, marginBottom: 24 }}>
           {liste.length === 0 ? 'Aucune photo en attente.' : `${liste.length} en attente`}
+        </p>
+        <p style={{ marginBottom: 24 }}>
+          <Link href="/admin/signalements" style={{ color: '#7fa8e0', fontSize: 13 }}>Signalements →</Link>
         </p>
 
         {liste.map((p) => (

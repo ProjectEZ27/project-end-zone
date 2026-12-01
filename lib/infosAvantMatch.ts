@@ -1,6 +1,7 @@
 import { createHash } from 'crypto'
 import { createClient } from '@supabase/supabase-js'
 import type { StatsEquipe } from '@/components/DuelsExpert'
+import type { InfosStade } from '@/lib/stades'
 
 /*
  * « Infos avant le match ».
@@ -11,7 +12,8 @@ import type { StatsEquipe } from '@/components/DuelsExpert'
  * Après le match, on retrouve ainsi ce qu'on pouvait lire au moment de faire son choix.
  */
 
-export type InfosEquipeMatch = { rang: number | null; texte: string | null; stats: StatsEquipe | null }
+// `stade` (toit et météo prévue) n'est rempli que pour l'équipe qui reçoit
+export type InfosEquipeMatch = { rang: number | null; texte: string | null; stats: StatsEquipe | null; stade?: InfosStade }
 // Rangées par code d'équipe (ex. « SF »)
 export type InfosMatch = Record<string, InfosEquipeMatch>
 export type Photo = { match_id: string; contenu: InfosMatch; signature: string }

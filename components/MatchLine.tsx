@@ -7,6 +7,7 @@ import { getCouleurEquipe } from '@/lib/teamColors'
 import DuelsExpert, { type StatsEquipe } from '@/components/DuelsExpert'
 import { TiretsForme, RondsForme, useEnvolForme, legendeForme } from '@/components/Forme'
 import type { ResultatForme } from '@/lib/bilanEquipes'
+import type { InfosStade } from '@/lib/stades'
 
 interface MatchLineProps {
   matchId: string
@@ -31,7 +32,7 @@ interface MatchLineProps {
   bilan2?: { victoires: number; defaites: number } | null
   forme1?: ResultatForme[] // 5 derniers résultats avant ce match, du plus ancien au plus récent
   forme2?: ResultatForme[]
-  expert?: { actif: boolean; stats1: StatsEquipe; stats2: StatsEquipe } | null
+  expert?: { actif: boolean; stats1: StatsEquipe; stats2: StatsEquipe; stade?: InfosStade | null } | null
   infosAvantMatch?: boolean // vrai quand les infos affichées sont celles figées au coup d'envoi
 }
 
@@ -302,6 +303,8 @@ const libelleQT = tempsRestant === 'Mi-temps'
           stats1={expert?.stats1}
           stats2={expert?.stats2}
           actif={!!expert?.actif}
+          stade={expert?.stade}
+          commence={locked || finished}
           infoOuverte={infoOuverte}
           onInfo={changerInfo}
           infos={

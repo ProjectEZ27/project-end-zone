@@ -2,7 +2,9 @@
 
 import { useState, type ReactNode } from 'react'
 import IconeInfo from '@/components/IconeInfo'
+import LigneStade from '@/components/LigneStade'
 import { formaterMajExpert } from '@/lib/majExpert'
+import type { InfosStade } from '@/lib/stades'
 
 export type StatsEquipe = {
   equipe: string
@@ -161,6 +163,7 @@ function DuelLigne({ d, premier }: { d: Resultat; premier: boolean }) {
 /**
  * Ligne fine sous un match : le petit « i » (infos équipes) et, si le mode expert est activé,
  * la pastille « ⚡ Duels expert » (8 duels force contre force, données : nflverse).
+ * En haut du panneau : le toit du stade et la météo prévue (donc visibles en mode expert seulement).
  * Sans mode expert (ou sans statistiques), seul le « i » reste, centré.
  * `infos` : le contenu du panneau du « i », construit par MatchLine.
  */
@@ -171,6 +174,8 @@ export default function DuelsExpert({
   infos,
   infoOuverte,
   onInfo,
+  stade,
+  commence = false,
 }: {
   code1: string
   code2: string
@@ -180,6 +185,8 @@ export default function DuelsExpert({
   infos?: ReactNode
   infoOuverte: boolean // l'ouverture du « i » est gérée par MatchLine (les tirets de la carte y descendent)
   onInfo: (ouverte: boolean) => void
+  stade?: InfosStade | null // toit du stade et météo prévue, en haut du panneau
+  commence?: boolean
 }) {
   const [ouvert, setOuvert] = useState(false)
 
@@ -243,6 +250,7 @@ export default function DuelsExpert({
             color: 'white',
           }}
         >
+          {stade && <LigneStade stade={stade} commence={commence} />}
           <div style={{ fontSize: 11, letterSpacing: 2, textTransform: 'uppercase', color: '#f0c040', fontWeight: 700 }}>
             ⚡ Force contre force
           </div>

@@ -19,6 +19,8 @@ import ResultatsRafraichisseur from '@/components/ResultatsRafraichisseur'
 import AnneauScore from '@/components/AnneauScore'
 import { listerSemainesAvecScores } from '@/lib/scoresSemaines'
 import { choisirInfos, lirePhotos, enregistrerPhotos, signatureInfos, type InfosMatch, type Photo } from '@/lib/infosAvantMatch'
+import { stadeDuMatch, type InfosStade, type PrevisionMeteo } from '@/lib/stades'
+import { lirePrevision } from '@/lib/meteo'
 
 export default async function Pronostics({ searchParams }: { searchParams: Promise<{ semaine?: string }> }) {
   const { semaine: semaineParam } = await searchParams
@@ -92,8 +94,13 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
         { rang: rangParEquipe.get(code) ?? null, texte: descCourte(code), stats: statsExpert.get(code) ?? null },
       ])
     )
+  // Le stade d'un match (chez l'équipe qui reçoit : `equipe_b`), avec la météo prévue si on l'a
+  const infosStade = (domicile: string, meteo: PrevisionMeteo | null = null): InfosStade | null => {
+    const stade = stadeDuMatch(domicile, semaine?.nom)
+    return stade ? { type: stade.type, meteo: stade.type === 'couvert' ? null : meteo } : null
+  }
   // Ce que la ligne de match doit recevoir pour son « i » et ses Duels expert
-  const proprietesInfos = (infos: InfosMatch | null, a: string, b: string) => {
+  const proprietesInfos = (infos: InfosMatch | null, a: string, b: string, domicile: string) => {
     const s1 = infos?.[a]?.stats
     const s2 = infos?.[b]?.stats
     return {
@@ -101,7 +108,9 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
       rank2: infos?.[b]?.rang ?? null,
       desc1: infos?.[a]?.texte ?? null,
       desc2: infos?.[b]?.texte ?? null,
-      expert: s1 && s2 ? { actif: modeExpert, stats1: s1, stats2: s2 } : null,
+      expert: s1 && s2
+        ? { actif: modeExpert, stats1: s1, stats2: s2, stade: infos?.[domicile]?.stade ?? infosStade(domicile) }
+        : null,
     }
   }
 
@@ -223,15 +232,29 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
   // « Infos avant le match » : photo rafraîchie avant le coup d'envoi, figée ensuite (voir lib/infosAvantMatch.ts)
   const infosParMatch = new Map<string, { infos: InfosMatch | null; figees: boolean }>()
   if (semaineOuverte && (matchs ?? []).length > 0) {
-    const photos = await lirePhotos((matchs ?? []).map((m) => String(m.id)))
+    // Photos déjà enregistrées et météo des matchs à venir, en même temps
+    const [photos, previsions] = await Promise.all([
+      lirePhotos((matchs ?? []).map((m) => String(m.id))),
+      Promise.all(
+        (matchs ?? []).map(async (m) => {
+          const stade = stadeDuMatch(m.equipe_b, semaine.nom)
+          const aVenir = m.statut === 'a_venir' && maintenant < new Date(m.coup_envoi).getTime()
+          return stade && aVenir && stade.type !== 'couvert' ? lirePrevision(stade, m.coup_envoi) : null
+        })
+      ),
+    ])
     const aRafraichir: Photo[] = []
     const aRattraper: Photo[] = []
-    for (const match of matchs ?? []) {
+    for (const [index, match] of (matchs ?? []).entries()) {
       const id = String(match.id)
+      const photo = photos.get(id)
       const actuelles = infosDuJour(match.equipe_a, match.equipe_b)
+      // Si la météo ne répond pas cette fois-ci, on garde la dernière prévision enregistrée
+      const stade = infosStade(match.equipe_b, previsions[index] ?? photo?.contenu[match.equipe_b]?.stade?.meteo ?? null)
+      if (stade && actuelles[match.equipe_b]) actuelles[match.equipe_b].stade = stade
       const choix = choisirInfos({
         actuelles,
-        photo: photos.get(id),
+        photo,
         coupEnvoi: match.coup_envoi,
         commence: match.statut !== 'a_venir' || maintenant >= new Date(match.coup_envoi).getTime(),
         termine: match.statut === 'termine',
@@ -419,7 +442,7 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
                       scoreDirectB={directD}
                       quartTemps={match.quart_temps}
                       tempsRestant={match.temps_restant}
-                      {...proprietesInfos(choix?.infos ?? null, codeG, codeD)}
+                      {...proprietesInfos(choix?.infos ?? null, codeG, codeD, match.equipe_b)}
                       infosAvantMatch={choix?.figees ?? false}
                       bilan1={bilanParEquipe[codeG] ?? null}
                       bilan2={bilanParEquipe[codeD] ?? null}
@@ -449,7 +472,7 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
                   finished={false}
                   equipeGagnante={null}
                   ouvert={false}
-                  {...proprietesInfos(infosDuJour(codeG, codeD), codeG, codeD)}
+                  {...proprietesInfos(infosDuJour(codeG, codeD), codeG, codeD, match.equipe_b)}
                   bilan1={bilanParEquipe[codeG] ?? null}
                   bilan2={bilanParEquipe[codeD] ?? null}
                   forme1={calculerForme(matchsJoues, codeG, match.coup_envoi)}

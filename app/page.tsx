@@ -4,6 +4,7 @@ import Link from 'next/link'
 import AuthRecoveryListener from './AuthRecoveryListener'
 import LandingPage from '@/components/LandingPage'
 import { calculerClassementSaison } from '@/lib/scoring'
+import { estMatchNul } from '@/lib/matchNul'
 import CountdownBadge from './CountdownBadge'
 import AnnonceBanner from '@/components/AnnonceBanner'
 import CarteEquipe from '@/components/CarteEquipe'
@@ -62,7 +63,7 @@ export default async function Home({
     if (semaineIds.length === 0) return 0
     const { data: matchsSaison } = await supabase
       .from('matchs')
-      .select('id, statut, equipe_gagnante')
+      .select('id, statut, equipe_gagnante, score_a, score_b')
       .in('semaine_id', semaineIds)
     const matchIds = (matchsSaison ?? []).map((m) => m.id)
     const matchMap = new Map((matchsSaison ?? []).map((m) => [m.id, m]))
@@ -72,7 +73,11 @@ export default async function Home({
       .select('match_id, equipe_choisie')
       .eq('utilisateur_id', user.id)
       .in('match_id', matchIds)
-    const totalPronostics = (mesPronostics ?? []).filter((p) => matchMap.get(p.match_id)?.statut === 'termine').length
+    // Les matchs nuls ne comptent pas (même règle que le Profil)
+    const totalPronostics = (mesPronostics ?? []).filter((p) => {
+      const m = matchMap.get(p.match_id)
+      return m && m.statut === 'termine' && !estMatchNul(m)
+    }).length
     const totalCorrects = (mesPronostics ?? []).filter((p) => {
       const m = matchMap.get(p.match_id)
       return m && m.statut === 'termine' && p.equipe_choisie === m.equipe_gagnante

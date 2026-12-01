@@ -8,7 +8,7 @@ import { ADMIN_ID } from '@/lib/admin'
 import { creerNotification, marquerNotificationLue } from '@/lib/notifications'
 import { envoyerEmailAuJoueur } from '@/lib/emails'
 import { estSaPhoto } from '@/lib/menagePhotos'
-import type { CibleSignalement } from '@/lib/moderation'
+import { MAX_MOTIFS_PAR_SIGNALEMENT, type CibleSignalement } from '@/lib/moderation'
 
 // Toutes les actions de cette page sont réservées à l'administrateur.
 
@@ -186,6 +186,12 @@ export async function cloreSignalements(type: CibleSignalement, cibleId: string)
     .eq('statut', 'ouvert')
     .select('id')
   if (error) echec('Le signalement n’a pas pu être clos', error.message)
-  for (const s of data ?? []) await marquerNotificationLue(ADMIN_ID, `signalement:${s.id}`)
+  for (const s of data ?? []) {
+    await marquerNotificationLue(ADMIN_ID, `signalement:${s.id}`)
+    // Les notifications « Signalement complété » du même signalement
+    for (let n = 2; n <= MAX_MOTIFS_PAR_SIGNALEMENT; n++) {
+      await marquerNotificationLue(ADMIN_ID, `signalement:${s.id}:${n}`)
+    }
+  }
   revalidatePath(PAGE)
 }

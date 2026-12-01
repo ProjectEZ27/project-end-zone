@@ -4,9 +4,9 @@ import { useState, useTransition } from 'react'
 import { createPortal } from 'react-dom'
 import { TbDots, TbFlag, TbUserOff, TbUserCheck, TbCircleCheck, TbChevronRight } from 'react-icons/tb'
 import { signaler, bloquer, debloquer } from '@/app/moderation/actions'
-import { MOTIFS, type CibleSignalement } from '@/lib/moderation'
+import { MOTIFS, MOTIF_AUTRE, MAX_DETAILS, type CibleSignalement } from '@/lib/moderation'
 
-type Etape = 'menu' | 'motifs' | 'envoye' | 'confirmer'
+type Etape = 'menu' | 'motifs' | 'details' | 'envoye' | 'confirmer'
 
 const styleLigne: React.CSSProperties = {
   display: 'flex',
@@ -62,13 +62,18 @@ export default function MenuModeration({
   const [ouvert, setOuvert] = useState(false)
   const [etape, setEtape] = useState<Etape>('menu')
   const [erreur, setErreur] = useState('')
+  const [details, setDetails] = useState('')
   const [enCours, lancer] = useTransition()
 
   const fermer = () => {
     setOuvert(false)
     setEtape('menu')
     setErreur('')
+    setDetails('')
   }
+
+  // Pendant la saisie, la fenêtre passe en haut de l'écran : le clavier du téléphone ne la cache pas
+  const saisie = etape === 'details'
 
   function executer(action: () => Promise<{ ok: true } | { ok: false; message: string }>, ensuite: () => void) {
     setErreur('')
@@ -86,6 +91,7 @@ export default function MenuModeration({
   const titres: Record<Etape, string> = {
     menu: nom,
     motifs: cible === 'joueur' ? `Pourquoi signaler ${nom} ?` : 'Pourquoi signaler cette ligue ?',
+    details: 'Explique-nous ce qui ne va pas',
     envoye: 'Signalement envoyé',
     confirmer: `Bloquer ${nom} ?`,
   }
@@ -121,14 +127,15 @@ export default function MenuModeration({
       {ouvert &&
         createPortal(
           <div
-            onClick={fermer}
+            // Un toucher à côté ne doit pas effacer le texte en cours d'écriture
+            onClick={saisie ? undefined : fermer}
             style={{
               position: 'fixed',
               inset: 0,
               zIndex: 1000,
               background: 'rgba(0,0,0,0.6)',
               display: 'flex',
-              alignItems: 'flex-end',
+              alignItems: saisie ? 'flex-start' : 'flex-end',
               justifyContent: 'center',
             }}
           >
@@ -145,9 +152,10 @@ export default function MenuModeration({
                 boxSizing: 'border-box',
                 background: '#16233F',
                 border: '1px solid #33415a',
-                borderBottom: 'none',
-                borderRadius: '18px 18px 0 0',
-                padding: '18px 16px calc(16px + var(--marge-bas))',
+                borderRadius: saisie ? '0 0 18px 18px' : '18px 18px 0 0',
+                padding: saisie
+                  ? 'calc(16px + var(--marge-haut)) 16px 16px'
+                  : '18px 16px calc(16px + var(--marge-bas))',
                 color: 'white',
                 textAlign: 'center',
               }}
@@ -191,13 +199,69 @@ export default function MenuModeration({
                       type="button"
                       disabled={enCours}
                       style={{ ...styleLigne, justifyContent: 'space-between', opacity: enCours ? 0.6 : 1 }}
-                      onClick={() => executer(() => signaler(cible, id, motif), () => setEtape('envoye'))}
+                      onClick={() => {
+                        if (motif === MOTIF_AUTRE) {
+                          setErreur('')
+                          setEtape('details')
+                        } else executer(() => signaler(cible, id, motif), () => setEtape('envoye'))
+                      }}
                     >
                       {motif}
                       <TbChevronRight size={18} color="#7a8aa5" />
                     </button>
                   ))}
                   <button type="button" style={styleDiscret} onClick={fermer}>Annuler</button>
+                </>
+              )}
+
+              {etape === 'details' && (
+                <>
+                  <textarea
+                    aria-label="Détails du signalement"
+                    placeholder="Décris le problème (facultatif)"
+                    value={details}
+                    onChange={(e) => setDetails(e.target.value)}
+                    maxLength={MAX_DETAILS}
+                    rows={4}
+                    autoFocus
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      resize: 'none',
+                      padding: 12,
+                      borderRadius: 10,
+                      border: '1px solid #33415a',
+                      background: '#0b1220',
+                      color: 'white',
+                      fontFamily: 'inherit',
+                      // 16 px : en dessous, l'iPhone agrandit la page quand on écrit
+                      fontSize: 16,
+                      lineHeight: 1.4,
+                      textAlign: 'left',
+                    }}
+                  />
+                  <p style={{ fontSize: 11, color: '#9fb0c9', textAlign: 'right', margin: '4px 0 10px' }}>
+                    {details.length} / {MAX_DETAILS}
+                  </p>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      type="button"
+                      disabled={enCours}
+                      style={{ ...styleBouton, flex: 1, background: '#33415a' }}
+                      onClick={() => { setErreur(''); setEtape('motifs') }}
+                    >
+                      Retour
+                    </button>
+                    <button
+                      type="button"
+                      disabled={enCours}
+                      style={{ ...styleBouton, flex: 2, background: '#C8352E', opacity: enCours ? 0.6 : 1 }}
+                      onClick={() => executer(() => signaler(cible, id, MOTIF_AUTRE, details), () => setEtape('envoye'))}
+                    >
+                      {enCours ? 'Un instant…' : 'Envoyer'}
+                    </button>
+                  </div>
                 </>
               )}
 

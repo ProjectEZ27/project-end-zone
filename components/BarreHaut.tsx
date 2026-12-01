@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   TbChevronDown, TbPencilMinus, TbMail, TbKey, TbShield, TbMessage, TbPhoto, TbLogout,
+  TbUserOff,
 } from 'react-icons/tb'
 import { createClient } from '@/lib/supabase/client'
 import UserAvatar from './UserAvatar'
@@ -26,6 +27,7 @@ const MON_COMPTE = [
   { href: '/compte/pseudo', label: 'Mon pseudo', Icon: TbPencilMinus },
   { href: '/compte/email', label: 'Mon adresse e-mail', Icon: TbMail },
   { href: '/compte/mot-de-passe', label: 'Mot de passe', Icon: TbKey },
+  { href: '/compte/bloques', label: 'Joueurs bloqués', Icon: TbUserOff },
   { href: '/compte/conditions', label: 'Conditions et données', Icon: TbShield },
   { href: '/contact', label: 'Nous contacter', Icon: TbMessage },
 ]

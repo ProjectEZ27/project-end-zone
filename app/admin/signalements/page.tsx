@@ -4,6 +4,7 @@ import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { ADMIN_ID } from '@/lib/admin'
 import { urlPhoto } from '@/lib/photos'
+import { SEPARATEUR_MOTIFS } from '@/lib/moderation'
 import {
   changerPseudoSignale,
   retirerPhotoSignalee,
@@ -162,7 +163,16 @@ export default async function AdminSignalements({ searchParams }: { searchParams
               <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0' }}>
                 {liste.map((s) => (
                   <li key={s.id} style={{ borderTop: '1px solid #33415a', padding: '8px 0', fontSize: 13 }}>
-                    <strong>{s.motif}</strong>
+                    {s.motif.split(SEPARATEUR_MOTIFS).map((motif, i) => {
+                      // « Autre raison : détails » : le motif en gras, les détails à la suite
+                      const [titre, ...reste] = motif.split(' : ')
+                      return (
+                        <div key={i} style={{ overflowWrap: 'anywhere', marginBottom: 4 }}>
+                          <strong>{titre}</strong>
+                          {reste.length > 0 && <> : {reste.join(' : ')}</>}
+                        </div>
+                      )
+                    })}
                     <div style={{ fontSize: 11, color: '#9fb0c9' }}>
                       Par {profilParId.get(s.auteur_id)?.pseudo ?? 'un joueur'} · {dateFr(s.created_at)}
                     </div>

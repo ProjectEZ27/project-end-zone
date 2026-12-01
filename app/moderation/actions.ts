@@ -6,7 +6,15 @@ import { createClient } from '@/lib/supabase/server'
 import { ADMIN_ID } from '@/lib/admin'
 import { creerNotification } from '@/lib/notifications'
 import { envoyerEmailAuJoueur } from '@/lib/emails'
-import { MOTIFS, MAX_SIGNALEMENTS_PAR_JOUR, type CibleSignalement } from '@/lib/moderation'
+import {
+  MOTIFS,
+  MOTIF_AUTRE,
+  MAX_DETAILS,
+  MAX_MOTIFS_PAR_SIGNALEMENT,
+  MAX_SIGNALEMENTS_PAR_JOUR,
+  SEPARATEUR_MOTIFS,
+  type CibleSignalement,
+} from '@/lib/moderation'
 
 type Reponse = { ok: true } | { ok: false; message: string }
 
@@ -27,8 +35,45 @@ function echapper(texte: string) {
   return texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
+/** Texte libre écrit par le joueur : une seule ligne, sans caractères invisibles, longueur limitée. */
+function nettoyerDetails(saisie: unknown) {
+  if (typeof saisie !== 'string') return ''
+  const texte = saisie
+    .slice(0, MAX_DETAILS * 4)
+    .replace(/\s+/g, ' ')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replaceAll('·', '-')
+    .trim()
+  return Array.from(texte).slice(0, MAX_DETAILS).join('')
+}
+
+/** Prévient l'administrateur : notification (cloche et téléphone) et e-mail. */
+async function prevenirAdmin(cle: string, titre: string, objet: string, libelle: string, motif: string) {
+  const message = `${objet} « ${libelle} » : ${motif}`
+  const lettres = Array.from(message)
+  await creerNotification({
+    userId: ADMIN_ID,
+    type: 'site',
+    titre,
+    message: lettres.length > 150 ? `${lettres.slice(0, 149).join('')}…` : message,
+    lien: '/admin/signalements',
+    cle,
+  })
+  await envoyerEmailAuJoueur(
+    ADMIN_ID,
+    'Nouveau signalement à examiner',
+    `<p>${objet} signalé : <strong>${echapper(libelle)}</strong><br>Motif : ${echapper(motif)}</p>
+     <p><a href="https://projectendzone.fr/admin/signalements">Ouvrir la page des signalements</a></p>`
+  )
+}
+
 /** Envoie un signalement à l'administrateur du site (notification et e-mail). */
-export async function signaler(type: CibleSignalement, cibleId: string, motif: string): Promise<Reponse> {
+export async function signaler(
+  type: CibleSignalement,
+  cibleId: string,
+  motif: string,
+  details?: string
+): Promise<Reponse> {
   const user = await joueurConnecte()
   if (!user) return RECONNEXION
   const echec = {
@@ -37,6 +82,9 @@ export async function signaler(type: CibleSignalement, cibleId: string, motif: s
   }
   if (type !== 'joueur' && type !== 'ligue') return echec
   if (!MOTIFS[type].includes(motif)) return echec
+  // Les détails n'accompagnent que « Autre raison »
+  const precisions = motif === MOTIF_AUTRE ? nettoyerDetails(details) : ''
+  const motifComplet = precisions ? `${motif} : ${precisions}` : motif
 
   const base = clientService()
   const cible = String(cibleId)
@@ -69,33 +117,54 @@ export async function signaler(type: CibleSignalement, cibleId: string, motif: s
     return { ok: false, message: "Tu as envoyé beaucoup de signalements aujourd'hui. Réessaie demain." }
   }
 
+  const objet = type === 'joueur' ? 'Joueur' : 'Ligue'
   const { data: cree, error } = await base
     .from('signalements')
-    .insert({ auteur_id: user.id, cible_type: type, cible_id: cible, motif, libelle })
+    .insert({ auteur_id: user.id, cible_type: type, cible_id: cible, motif: motifComplet, libelle })
     .select('id')
     .single()
-  // 23505 : ce joueur a déjà un signalement en cours sur la même cible, inutile d'en créer un second
-  if (error?.code === '23505') return { ok: true }
+
+  // 23505 : ce joueur a déjà un signalement en cours sur la même cible.
+  // Pas de second signalement, mais un nouveau motif ou de nouveaux détails sont ajoutés au premier.
+  if (error?.code === '23505') {
+    const { data: ouvert, error: erreurLecture } = await base
+      .from('signalements')
+      .select('id, motif')
+      .eq('auteur_id', user.id)
+      .eq('cible_type', type)
+      .eq('cible_id', cible)
+      .eq('statut', 'ouvert')
+      .maybeSingle()
+    if (erreurLecture || !ouvert) {
+      console.error('[signaler] lecture du signalement en cours :', erreurLecture?.message)
+      return echec
+    }
+    const motifs = String(ouvert.motif).split(SEPARATEUR_MOTIFS)
+    if (motifs.includes(motifComplet) || motifs.length >= MAX_MOTIFS_PAR_SIGNALEMENT) return { ok: true }
+    motifs.push(motifComplet)
+    const { error: erreurAjout } = await base
+      .from('signalements')
+      .update({ motif: motifs.join(SEPARATEUR_MOTIFS) })
+      .eq('id', ouvert.id)
+    if (erreurAjout) {
+      console.error('[signaler] ajout :', erreurAjout.message)
+      return echec
+    }
+    await prevenirAdmin(
+      `signalement:${ouvert.id}:${motifs.length}`,
+      'Signalement complété',
+      objet,
+      libelle,
+      motifComplet
+    )
+    return { ok: true }
+  }
   if (error || !cree) {
     console.error('[signaler] création :', error?.message)
     return echec
   }
 
-  const objet = type === 'joueur' ? 'Joueur' : 'Ligue'
-  await creerNotification({
-    userId: ADMIN_ID,
-    type: 'site',
-    titre: 'Nouveau signalement',
-    message: `${objet} « ${libelle} » : ${motif}`,
-    lien: '/admin/signalements',
-    cle: `signalement:${cree.id}`,
-  })
-  await envoyerEmailAuJoueur(
-    ADMIN_ID,
-    'Nouveau signalement à examiner',
-    `<p>${objet} signalé : <strong>${echapper(libelle)}</strong><br>Motif : ${echapper(motif)}</p>
-     <p><a href="https://projectendzone.fr/admin/signalements">Ouvrir la page des signalements</a></p>`
-  )
+  await prevenirAdmin(`signalement:${cree.id}`, 'Nouveau signalement', objet, libelle, motifComplet)
   return { ok: true }
 }
 

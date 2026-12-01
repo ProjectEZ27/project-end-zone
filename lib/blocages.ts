@@ -23,6 +23,34 @@ export const lireBloques = cache(async (userId: string): Promise<Set<string>> =>
   }
 })
 
+export type JoueurBloqueListe = { id: string; pseudo: string }
+
+/**
+ * Pour la page « Joueurs bloqués » : les joueurs bloqués, du plus récent au plus ancien, avec leur pseudo
+ * (nécessaire pour savoir qui débloquer). Renvoie null si la liste ne peut pas être lue.
+ */
+export async function lireListeBloques(userId: string): Promise<JoueurBloqueListe[] | null> {
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  const { data, error } = await supabase
+    .from('blocages')
+    .select('bloque_id, created_at')
+    .eq('bloqueur_id', userId)
+    .order('created_at', { ascending: false })
+  if (error) {
+    console.error('[blocages] liste :', error.message)
+    return null
+  }
+  const ids = (data ?? []).map((b) => b.bloque_id as string)
+  if (ids.length === 0) return []
+  const { data: profils, error: erreurProfils } = await supabase.from('profiles').select('id, pseudo').in('id', ids)
+  if (erreurProfils) {
+    console.error('[blocages] profils :', erreurProfils.message)
+    return null
+  }
+  const pseudos = new Map((profils ?? []).map((p) => [p.id as string, p.pseudo as string | null]))
+  return ids.map((id) => ({ id, pseudo: pseudos.get(id) || 'Joueur sans pseudo' }))
+}
+
 /** Remplace le pseudo (et la photo, s'il y en a une) d'une fiche de joueur bloqué. */
 export function masquerJoueur<T extends { pseudo?: string | null; photo_chemin?: string | null }>(
   bloques: Set<string>,

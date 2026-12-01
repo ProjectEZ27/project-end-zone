@@ -8,6 +8,8 @@ import { changerPseudo } from '@/app/profile/actions'
 import BoutonEnvoi from '@/components/BoutonEnvoi'
 import SupprimerCompte from '@/components/SupprimerCompte'
 import MaPhoto from '@/components/MaPhoto'
+import ListeBloques from '@/components/ListeBloques'
+import { lireListeBloques } from '@/lib/blocages'
 import PasswordInput from '@/app/PasswordInput'
 import { PSEUDO_MIN, PSEUDO_MAX } from '@/lib/pseudo'
 import { changerEmail, changerMotDePasse } from '../actions'
@@ -18,6 +20,7 @@ const TITRES: Record<string, string> = {
   'pseudo': 'Mon pseudo',
   'email': 'Mon adresse e-mail',
   'mot-de-passe': 'Mot de passe',
+  'bloques': 'Joueurs bloqués',
   'conditions': 'Conditions et données',
   'supprimer': 'Supprimer mon compte',
 }
@@ -82,6 +85,8 @@ export default async function PageCompte({
       validees: validees.data ?? [],
     }
   }
+
+  const joueursBloques = rubrique === 'bloques' ? await lireListeBloques(user.id) : null
 
   const reussite: Record<string, string> = {
     'pseudo': 'Ton pseudo est changé.',
@@ -177,6 +182,8 @@ export default async function PageCompte({
           </p>
         </form>
       )}
+
+      {rubrique === 'bloques' && <ListeBloques joueurs={joueursBloques} />}
 
       {rubrique === 'conditions' && (
         <>

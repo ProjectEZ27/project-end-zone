@@ -5,12 +5,14 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import {
   TbChevronDown, TbPencilMinus, TbMail, TbKey, TbShield, TbMessage, TbPhoto, TbLogout,
-  TbUserOff,
+  TbUserOff, TbFlag, TbPhotoCheck,
 } from 'react-icons/tb'
 import { createClient } from '@/lib/supabase/client'
 import UserAvatar from './UserAvatar'
 import NotificationBell from './NotificationBell'
 import BoutonPreferences from './BoutonPreferences'
+import { ADMIN_ID } from '@/lib/admin'
+import { compterATraiter, type ATraiter } from '@/app/admin/aTraiter'
 
 export type JoueurBandeau = { pseudo: string; avatarId: number; photoChemin: string | null }
 
@@ -31,6 +33,21 @@ const MON_COMPTE = [
   { href: '/compte/conditions', label: 'Conditions et données', Icon: TbShield },
   { href: '/contact', label: 'Nous contacter', Icon: TbMessage },
 ]
+
+// Lignes visibles uniquement par l'administrateur du site
+const ADMINISTRATION = [
+  { href: '/admin/signalements', label: 'Signalements', Icon: TbFlag, cle: 'signalements' },
+  { href: '/admin/photos', label: 'Photos à valider', Icon: TbPhotoCheck, cle: 'photos' },
+] as const
+
+const styleTitre: React.CSSProperties = {
+  margin: 0,
+  padding: '8px 10px 6px',
+  fontSize: 11,
+  letterSpacing: 1,
+  textTransform: 'uppercase',
+  color: '#9fb0c9',
+}
 
 const styleLigne: React.CSSProperties = {
   display: 'flex',
@@ -60,6 +77,8 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
   const [recu, setRecu] = useState(JSON.stringify(joueurAuDepart))
   const [menu, setMenu] = useState(false)
   const [pageDuMenu, setPageDuMenu] = useState(pathname)
+  const [admin, setAdmin] = useState(false)
+  const [aTraiter, setATraiter] = useState<ATraiter | null>(null)
 
   // Le serveur envoie des informations à jour après un changement (pseudo, avatar…)
   const nouveau = JSON.stringify(joueurAuDepart)
@@ -80,6 +99,7 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
     ;(async () => {
       const { data: { user } } = await supabase.auth.getUser()
       if (!actif) return
+      setAdmin(user?.id === ADMIN_ID)
       if (!user) {
         setJoueur(null)
         return
@@ -114,6 +134,8 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
   function basculerMenu() {
     if (!menu) {
       window.dispatchEvent(new Event('panneau-ouvert-menu'))
+      // Les nombres sont relus à chaque ouverture du menu
+      if (admin) compterATraiter().then(setATraiter).catch(() => setATraiter(null))
     }
     setMenu(!menu)
   }
@@ -222,9 +244,7 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
               padding: 6,
             }}
           >
-            <p style={{ margin: 0, padding: '8px 10px 6px', fontSize: 11, letterSpacing: 1, textTransform: 'uppercase', color: '#9fb0c9' }}>
-              Mon compte
-            </p>
+            <p style={styleTitre}>Mon compte</p>
             {MON_COMPTE.map(({ href, label, Icon }) => (
               <Link
                 key={href}
@@ -236,6 +256,25 @@ export default function BarreHaut({ joueurAuDepart }: { joueurAuDepart: JoueurBa
                 {label}
               </Link>
             ))}
+            {admin && (
+              <div style={{ borderTop: '1px solid #33415a', marginTop: 4, paddingTop: 4 }}>
+                <p style={styleTitre}>Administration</p>
+                {ADMINISTRATION.map(({ href, label, Icon, cle }) => (
+                  <Link key={href} href={href} onClick={() => setMenu(false)} style={{ ...styleLigne, fontWeight: 400 }}>
+                    <Icon size={18} color="#9fb0c9" />
+                    <span style={{ flex: 1 }}>{label}</span>
+                    {!!aTraiter?.[cle] && (
+                      <span
+                        aria-label={`${aTraiter[cle]} à traiter`}
+                        style={{ minWidth: 20, boxSizing: 'border-box', padding: '1px 6px', borderRadius: 10, background: '#C8352E', fontSize: 12, fontWeight: 700, textAlign: 'center' }}
+                      >
+                        {aTraiter[cle]}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            )}
             <form action="/auth/logout" method="post" style={{ borderTop: '1px solid #33415a', marginTop: 4, padding: '10px 4px 4px' }}>
               <button
                 type="submit"

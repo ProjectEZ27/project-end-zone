@@ -63,7 +63,7 @@ export default function LandingPage() {
               <details><summary>Faut-il bien connaître la NFL ?</summary><p>Non. Il suffit de choisir une équipe par match, celle que tu penses voir gagner. Le mode expert et les fiches de chaque équipe aident ceux qui veulent creuser, mais rien de tout ça n&apos;est obligatoire pour jouer.</p></details>
               <details><summary>Peut-on arriver en cours de saison ?</summary><p>Oui. Tu peux créer ton compte à tout moment et pronostiquer dès le prochain match, avec ou sans ligue. Tu ne rattrapes pas les points des semaines passées, mais rien ne t&apos;empêche de viser le haut du classement à partir de ton arrivée.</p></details>
               <details><summary>Qui voit mes pronostics ?</summary><p>Personne, avant le coup d&apos;envoi du match concerné. Une fois le match commencé, les autres joueurs de tes ligues peuvent voir ce que tu as choisi — jamais avant, pour que personne ne puisse copier.</p></details>
-              <details><summary>Ça marche sur mobile ?</summary><p>Oui. Le site s&apos;utilise directement depuis le navigateur de ton téléphone, sans rien à installer et sans application à télécharger.</p></details>
+              <details><summary>Ça marche sur mobile ?</summary><p>Oui. Project End Zone fonctionne sur ton téléphone, dans l&apos;appli ou directement depuis le navigateur.</p></details>
               <details><summary>Quel est le lien avec la NFL ?</summary><p>Aucun. Project End Zone est un projet indépendant, créé par un passionné, qui n&apos;est ni affilié ni sponsorisé par la NFL ou l&apos;une de ses équipes.</p></details>
             </div>
           </div>

@@ -40,8 +40,8 @@ export default function SelecteurSemaine({
   }, [ouvert])
 
   return (
-    // Même hauteur que la roue des préférences et la cloche (en haut à droite), qui gardent leur place
-    <div style={{ position: 'relative', margin: '-26px 88px 16px 0', textAlign: 'left' }}>
+    // Toute la largeur : la cloche et les préférences sont dans le bandeau du haut
+    <div style={{ position: 'relative', margin: '-26px 0 16px', textAlign: 'left' }}>
       {ouvert && (
         <div onClick={() => setOuvert(false)} style={{ position: 'fixed', inset: 0, zIndex: 140 }} />
       )}

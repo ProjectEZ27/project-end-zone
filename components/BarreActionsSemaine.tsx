@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { TbChartBar, TbInfoCircle, TbX } from 'react-icons/tb'
+import { TbBolt, TbChartBar, TbChevronDown, TbChevronUp, TbLock } from 'react-icons/tb'
 import { MISE_A_JOUR_INFOS } from '@/lib/miseAJourInfos'
 
 const bouton = {
@@ -21,8 +21,9 @@ const bouton = {
 }
 
 /**
- * Deux petits boutons côte à côte : le power ranking (page dédiée)
- * et l'affichage des infos équipes sous chaque match (si la semaine a des matchs).
+ * Deux boutons côte à côte : le power ranking et les stats expert (grisées avec un cadenas
+ * sans mode expert), puis une ligne fine « Tout déplier » pour afficher toutes les infos équipes sous les matchs
+ * (si la semaine a des matchs).
  */
 export default function BarreActionsSemaine({
   avecInfos,
@@ -43,42 +44,51 @@ export default function BarreActionsSemaine({
   }
 
   return (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: avecInfos ? '1fr 1fr' : '1fr',
-        gap: 8,
-        margin: '16px 0',
-      }}
-    >
-      <a href="/infos-equipes" style={bouton}>
-        <TbChartBar size={17} />
-        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>
-          <span>Power ranking</span>
-          {modeExpert && <span style={{ fontSize: 11, color: '#f0c040' }}>⚡ Classement expert</span>}
-        </span>
-      </a>
+    <div style={{ margin: '16px 0' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+        <a href="/infos-equipes" style={bouton}>
+          <TbChartBar size={17} />
+          Power ranking
+        </a>
+        {/* Sans mode expert : grisé avec un cadenas (la page explique comment l'activer) */}
+        <a
+          href="/infos-equipes?vue=expert"
+          style={{
+            ...bouton,
+            ...(modeExpert ? { borderColor: '#6b5a22', color: '#f0c040' } : { opacity: 0.7, color: '#9fb0c9' }),
+          }}
+        >
+          {modeExpert ? <TbBolt size={17} /> : <TbLock size={17} />}
+          Stats expert
+        </a>
+      </div>
       {avecInfos && (
         <button
           type="button"
           onClick={basculer}
           aria-pressed={open}
+          aria-label={open ? 'Masquer toutes les infos équipes' : 'Afficher toutes les infos équipes'}
           style={{
             ...bouton,
+            width: '100%',
+            height: 34,
+            marginTop: 8,
+            fontSize: 12,
+            fontWeight: 500,
+            color: '#9fb0c9',
             ...(open
               ? { borderColor: '#6fb1ff', color: '#9cc8ff', background: 'rgba(111,177,255,0.12)' }
               : {}),
           }}
         >
-          {open ? <TbX size={17} /> : <TbInfoCircle size={17} />}
-          Infos équipes
+          {open ? <TbChevronUp size={18} /> : <TbChevronDown size={18} />}
+          {open ? 'Tout replier' : 'Tout déplier'}
         </button>
       )}
       {avecInfos && open && (
         <p
           style={{
-            gridColumn: '1 / -1',
-            margin: 0,
+            margin: '8px 0 0',
             fontSize: 11,
             color: '#9fb0c9',
             display: 'flex',

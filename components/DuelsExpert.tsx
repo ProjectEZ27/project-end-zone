@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import IconeInfo from '@/components/IconeInfo'
+import { TbChevronDown } from 'react-icons/tb'
 import LigneStade from '@/components/LigneStade'
 import { formaterMajExpert } from '@/lib/majExpert'
 import type { InfosStade } from '@/lib/stades'
@@ -161,11 +161,11 @@ function DuelLigne({ d, premier }: { d: Resultat; premier: boolean }) {
 }
 
 /**
- * Ligne fine sous un match : le petit « i » (infos équipes) et, si le mode expert est activé,
+ * Ligne fine sous un match : le petit V (infos équipes) et, si le mode expert est activé,
  * la pastille « ⚡ Duels expert » (8 duels force contre force, données : nflverse).
  * En haut du panneau : le toit du stade et la météo prévue (donc visibles en mode expert seulement).
- * Sans mode expert (ou sans statistiques), seul le « i » reste, centré.
- * `infos` : le contenu du panneau du « i », construit par MatchLine.
+ * Sans mode expert (ou sans statistiques), seul le V reste, centré.
+ * `infos` : le contenu du panneau du V, construit par MatchLine.
  */
 export default function DuelsExpert({
   stats1,
@@ -202,16 +202,35 @@ export default function DuelsExpert({
         style={{
           display: 'flex',
           alignItems: 'center',
-          justifyContent: afficherDuel && afficherInfo ? 'space-between' : 'center',
+          justifyContent: 'center',
+          position: 'relative',
+          minHeight: 30,
         }}
       >
+        {/* Petit V vers le bas : il ouvre les infos des deux équipes (et se retourne une fois ouvert) */}
         {afficherInfo && (
-          <IconeInfo
-            libelle="Infos"
+          <button
+            type="button"
             aria-label="Infos équipes"
             aria-expanded={infoOuverte}
             onClick={() => onInfo(!infoOuverte)}
-          />
+            style={{
+              all: 'unset',
+              cursor: 'pointer',
+              boxSizing: 'border-box',
+              width: 44,
+              height: 30,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'rgba(255,255,255,0.6)',
+            }}
+          >
+            <TbChevronDown
+              size={22}
+              style={{ transform: infoOuverte ? 'rotate(180deg)' : 'none', transition: 'transform .2s' }}
+            />
+          </button>
         )}
         {afficherDuel && (
           <button
@@ -219,6 +238,8 @@ export default function DuelsExpert({
             onClick={() => setOuvert((o) => !o)}
             aria-expanded={ouvert}
             style={{
+              position: 'absolute',
+              right: 0,
               display: 'inline-flex',
               alignItems: 'center',
               gap: 5,

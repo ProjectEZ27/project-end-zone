@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 // Dernière mise à jour du texte : à modifier à chaque changement
-const DATE_MAJ = '01/12/2026'
+const DATE_MAJ = '02/12/2026'
 
 export default function SupprimerCompte() {
   const lien: React.CSSProperties = { color: '#E8544C' }
@@ -25,7 +25,7 @@ export default function SupprimerCompte() {
       <div style={{ maxWidth: 600, margin: '0 auto', padding: '40px 24px 100px', position: 'relative', lineHeight: 1.6 }}>
         <h1>Supprimer mon compte</h1>
         <p>
-          Cette page explique comment supprimer ton compte Project End Zone (site et appli iPhone ou Android)
+          Cette page explique comment supprimer ton compte Project End Zone (site et applications mobiles)
           et ce qui est effacé.
         </p>
 

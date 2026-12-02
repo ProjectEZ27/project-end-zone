@@ -1,7 +1,7 @@
 import Link from 'next/link'
 
 // Dernière mise à jour du texte : à modifier à chaque changement
-const DATE_MAJ = '01/12/2026'
+const DATE_MAJ = '02/12/2026'
 
 export default function CGU() {
   const lien: React.CSSProperties = { color: '#E8544C' }
@@ -28,7 +28,7 @@ export default function CGU() {
       <h2>1. Objet</h2>
       <p>
         Project End Zone est un jeu de pronostics sur les matchs de football américain, gratuit et ouvert à
-        tous, accessible sur le site projectendzone.fr et dans les applications mobiles iPhone et Android.
+        tous, accessible sur le site projectendzone.fr et dans les applications mobiles.
         Aucune mise n&apos;est demandée, aucun achat n&apos;est proposé et aucun gain en argent n&apos;est
         offert : ce n&apos;est pas un site de paris sportifs.
       </p>
@@ -65,8 +65,7 @@ export default function CGU() {
 
       <h2>5. Ligues</h2>
       <p>
-        Le commissaire d&apos;une ligue accepte ou refuse les demandes d&apos;adhésion. Il peut exclure un
-        membre en cas de manquement grave au fair-play, avec effet à partir de la saison suivante.
+        Le commissaire d&apos;une ligue accepte ou refuse les demandes d&apos;adhésion.
       </p>
 
       <h2>6. Lots</h2>

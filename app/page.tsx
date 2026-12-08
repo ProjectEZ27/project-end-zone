@@ -12,9 +12,70 @@ import CarteLigue from '@/components/CarteLigue'
 import RecapSemaine from '@/components/RecapSemaine'
 import { trouverRecapAAfficher } from '@/lib/recapSemaine'
 import { cookies } from 'next/headers'
+import { after } from 'next/server'
+import { createClient as createAdminClient } from '@supabase/supabase-js'
 import { tribunalActuel, notifierTribunal, maDerniereSemaine, infosMonEquipe, chargerMesLigues } from '@/lib/accueil'
 
 export const dynamic = 'force-dynamic'
+
+// Lecture « importante » : si la base répond par une erreur, on réessaie plusieurs fois,
+// avec des pauses de plus en plus longues, jusqu'à environ 5 secondes au total.
+// Le motif de chaque erreur est noté dans les journaux Vercel (chercher « [accueil] »).
+const PAUSES_MS = [300, 500, 800, 1000, 1200, 1200] // 5 secondes en tout
+
+type Incident = {
+  ouverture: string // identique pour toutes les lectures d'un même affichage de la page
+  lecture: string
+  essais: number
+  reussi: boolean
+  code_erreur: string | null
+  message_erreur: string
+}
+
+// Garde une trace dans la table « incidents_accueil » (avec le compte du site, pas celui du joueur).
+// Un souci d'enregistrement ne doit jamais empêcher la page de s'afficher.
+async function noterIncident(incident: Incident) {
+  try {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const cle = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!url || !cle) return
+    const { error } = await createAdminClient(url, cle).from('incidents_accueil').insert(incident)
+    if (error) console.error('[accueil] incident non enregistré', error.message)
+  } catch (e) {
+    console.error('[accueil] incident non enregistré', e)
+  }
+}
+
+async function lireAvecReessai<R extends { error: { message: string; code?: string } | null }>(
+  nom: string,
+  requete: () => PromiseLike<R>,
+  suivi: { ouverture: string; finAuPlusTard: number },
+): Promise<R> {
+  let resultat = await requete()
+  let essais = 1
+  const premiereErreur = resultat.error
+  for (let i = 0; resultat.error && i < PAUSES_MS.length && Date.now() < suivi.finAuPlusTard; i++) {
+    console.error(`[accueil] ${nom} : essai ${i + 1} raté`, resultat.error.code, resultat.error.message)
+    await new Promise((resolve) => setTimeout(resolve, PAUSES_MS[i]))
+    resultat = await requete()
+    essais++
+  }
+  if (resultat.error) console.error(`[accueil] ${nom} : abandon`, resultat.error.code, resultat.error.message)
+  else if (essais > 1) console.warn(`[accueil] ${nom} : réussi au ${essais}e essai`)
+  if (premiereErreur) {
+    const incident: Incident = {
+      ouverture: suivi.ouverture,
+      lecture: nom,
+      essais,
+      reussi: !resultat.error,
+      code_erreur: premiereErreur.code ?? null,
+      message_erreur: premiereErreur.message,
+    }
+    after(() => noterIncident(incident)) // enregistré après l'envoi de la page : aucune attente en plus
+  }
+  return resultat
+}
+
 export default async function Home({
   searchParams,
 }: {
@@ -40,7 +101,12 @@ export default async function Home({
 
   // Toutes les informations de la page sont lancées EN MÊME TEMPS, en plusieurs « fils » indépendants.
   // Chaque fil n'attend que ce dont il a vraiment besoin (ex. le classement attend la saison, pas le profil).
-  const profileP = supabase.from('profiles').select('pseudo, equipe_favorite').eq('id', user.id).maybeSingle()
+  // Heure limite commune : toutes les nouvelles tentatives de la page s'arrêtent au bout d'environ 5 secondes
+  const suivi = { ouverture: crypto.randomUUID(), finAuPlusTard: Date.now() + 6000 }
+  const profileP = lireAvecReessai('profil', () =>
+    supabase.from('profiles').select('pseudo, equipe_favorite').eq('id', user.id).maybeSingle(),
+    suivi
+  )
   const saisonIdP = supabase.from('saisons').select('id').eq('statut', 'en_cours').single().then((r) => r.data?.id as number | undefined)
 
   // Fil « équipe favorite »
@@ -86,41 +152,61 @@ export default async function Home({
   })
 
   // Fil « bandeau Pronostics de la semaine » — semaine dérivée du prochain match non terminé (même logique que Pronostics/Profil)
+  // Si une lecture échoue, le bandeau est masqué plutôt que d'afficher une fausse semaine.
   const bandeauP = (async () => {
-    const { data: prochainMatchGlobal } = await supabase
-      .from('matchs')
-      .select('semaine_id')
-      .neq('statut', 'termine')
-      .order('coup_envoi', { ascending: true })
-      .limit(1)
-      .maybeSingle()
-    const { data: semaineActuelle } = prochainMatchGlobal
-      ? await supabase.from('semaines').select('id, nom').eq('id', prochainMatchGlobal.semaine_id).single()
-      : await supabase.from('semaines').select('id, nom').order('id', { ascending: false }).limit(1).single()
-    if (!semaineActuelle) {
-      return { semaineActuelle: null, nombreMatchsSemaine: 0, mesPronosFaits: 0, prochainVerrouillage: null as string | null }
+    const bandeauMasque = {
+      semaineActuelle: null as { id: number; nom: string } | null,
+      nombreMatchsSemaine: 0,
+      mesPronosFaits: 0,
+      prochainVerrouillage: null as string | null,
     }
+    const prochain = await lireAvecReessai('prochain match', () =>
+      supabase
+        .from('matchs')
+        .select('semaine_id')
+        .neq('statut', 'termine')
+        .order('coup_envoi', { ascending: true })
+        .limit(1)
+        .maybeSingle(),
+      suivi
+    )
+    if (prochain.error) return bandeauMasque
+    // La dernière semaine (Super Bowl) n'est prise que si la base confirme qu'il ne reste aucun match
+    const prochainMatchGlobal = prochain.data
+    const semaine = await lireAvecReessai('semaine', () =>
+      prochainMatchGlobal
+        ? supabase.from('semaines').select('id, nom').eq('id', prochainMatchGlobal.semaine_id).single()
+        : supabase.from('semaines').select('id, nom').order('id', { ascending: false }).limit(1).single(),
+      suivi
+    )
+    const semaineActuelle = semaine.data as { id: number; nom: string } | null
+    if (!semaineActuelle) return bandeauMasque
     // Une seule lecture des matchs de la semaine : nombre, identifiants et prochain coup d'envoi
-    const { data: matchsSemaine } = await supabase
-      .from('matchs')
-      .select('id, statut, coup_envoi')
-      .eq('semaine_id', semaineActuelle.id)
-    const liste = matchsSemaine ?? []
+    const matchs = await lireAvecReessai('matchs de la semaine', () =>
+      supabase.from('matchs').select('id, statut, coup_envoi').eq('semaine_id', semaineActuelle.id),
+      suivi
+    )
+    if (matchs.error) return bandeauMasque
+    const liste = matchs.data ?? []
     const aVenir = liste
       .filter((m) => m.statut === 'a_venir')
       .map((m) => m.coup_envoi as string)
       .sort()
     let mesPronosFaits = 0
     if (liste.length > 0) {
-      const { count } = await supabase
-        .from('pronostics')
-        .select('id', { count: 'exact', head: true })
-        .eq('utilisateur_id', user.id)
-        .in('match_id', liste.map((m) => m.id))
-      mesPronosFaits = count ?? 0
+      const pronos = await lireAvecReessai('mes pronostics', () =>
+        supabase
+          .from('pronostics')
+          .select('id', { count: 'exact', head: true })
+          .eq('utilisateur_id', user.id)
+          .in('match_id', liste.map((m) => m.id)),
+        suivi
+      )
+      if (pronos.error) return bandeauMasque
+      mesPronosFaits = pronos.count ?? 0
     }
     return {
-      semaineActuelle: semaineActuelle as { id: number; nom: string },
+      semaineActuelle,
       nombreMatchsSemaine: liste.length,
       mesPronosFaits,
       prochainVerrouillage: aVenir[0] ?? null,
@@ -166,6 +252,18 @@ export default async function Home({
     tauxP,
     bandeauP,
   ])
+
+  // Profil illisible (erreur) : ce n'est PAS un nouveau compte, on propose simplement de réessayer
+  if (profileResult.error) {
+    return (
+      <div style={{ maxWidth: 500, margin: '0 auto', padding: '80px 24px', textAlign: 'center', color: 'white' }}>
+        <p>Le chargement n'a pas abouti.</p>
+        <a href="/" style={{ display: 'inline-block', marginTop: 16, background: '#C8352E', color: 'white', fontWeight: 700, padding: '10px 20px', borderRadius: 8, textDecoration: 'none' }}>
+          Réessayer
+        </a>
+      </div>
+    )
+  }
 
   const profile = profileResult.data
   if (!profile) {

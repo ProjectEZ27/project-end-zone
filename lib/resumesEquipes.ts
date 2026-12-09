@@ -7,7 +7,7 @@ export interface ResumeEquipe {
 
 export const RESUMES_EQUIPES: Record<string, ResumeEquipe> = {
   SF: {
-    texte: "Victoire 33-23 chez les Giants (11-1). NFL.com voit toujours en San Francisco l’équipe la plus complète de la ligue.",
+    texte: "Victoire 33-23 chez les Giants (11-1). San Francisco reste l’équipe la plus complète de la ligue.",
     forces: ['Attaque très efficace', 'Brock Purdy en candidat MVP', 'Pass rush en progrès'],
   },
   CHI: {

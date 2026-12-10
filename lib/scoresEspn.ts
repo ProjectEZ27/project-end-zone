@@ -17,17 +17,29 @@ const jourEspn = (instant: number) => new Date(instant).toISOString().slice(0, 1
 
 /** Matchs ESPN entre deux instants. Renvoie null si ESPN ne répond pas. */
 export async function lireEspn(debut: number, fin: number): Promise<MatchEspn[] | null> {
-  // Un jour de marge de chaque côté : ESPN classe les matchs à la date américaine
-  const jours = `${jourEspn(debut - 86400000)}-${jourEspn(fin + 86400000)}`
-  try {
-    const reponse = await fetch(
-      `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${jours}&limit=200`,
-      { cache: 'no-store', signal: AbortSignal.timeout(8000) }
-    )
-    if (!reponse.ok) return null
-    const donnees: any = await reponse.json()
-    const matchs: MatchEspn[] = []
-    for (const ev of donnees.events ?? []) {
+  // ESPN refuse les périodes (erreur 400) : on demande un jour à la fois,
+  // avec un jour de marge de chaque côté car il classe les matchs à la date américaine
+  const jours: string[] = []
+  for (let t = debut - 86400000; t < fin + 2 * 86400000; t += 86400000) jours.push(jourEspn(t))
+
+  const reponses = await Promise.all(
+    jours.map(async (jour) => {
+      try {
+        const reponse = await fetch(
+          `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${jour}`,
+          { cache: 'no-store', signal: AbortSignal.timeout(8000) }
+        )
+        return reponse.ok ? ((await reponse.json()) as any) : null
+      } catch {
+        return null
+      }
+    })
+  )
+  if (reponses.every((r) => r === null)) return null
+
+  const matchs: MatchEspn[] = []
+  for (const donnees of reponses) {
+    for (const ev of donnees?.events ?? []) {
       const equipes = ev.competitions?.[0]?.competitors ?? []
       const away = equipes.find((c: any) => c.homeAway === 'away')
       const home = equipes.find((c: any) => c.homeAway === 'home')
@@ -43,10 +55,8 @@ export async function lireEspn(debut: number, fin: number): Promise<MatchEspn[] 
         scoreB,
       })
     }
-    return matchs
-  } catch {
-    return null
   }
+  return matchs
 }
 
 /** Le match ESPN correspondant (mêmes équipes, coup d'envoi à 36 h près) */

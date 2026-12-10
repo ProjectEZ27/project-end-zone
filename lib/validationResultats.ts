@@ -83,8 +83,15 @@ export async function validerResultats(supabase: SupabaseClient, simulation = fa
 
   const bbsClient = new BigBallSportsClient(process.env.BBS_API_KEY!)
   const listeBbs: any[] = []
-  for (let i = 0; i < 4; i++) {
-    const date = new Date(maintenant - i * 24 * HEURE).toISOString().split('T')[0]
+  // On ne demande que les dates des matchs en attente (pour économiser les demandes).
+  // Un match joué la nuit en heure UTC peut être classé à la date de la veille.
+  const dates = new Set<string>()
+  for (const m of enAttente) {
+    const coup = new Date(m.coup_envoi).getTime()
+    dates.add(new Date(coup).toISOString().split('T')[0])
+    dates.add(new Date(coup - 12 * HEURE).toISOString().split('T')[0])
+  }
+  for (const date of dates) {
     try {
       const r = await bbsClient.matches.list({ sport: 'american_football', league: 'nfl', date })
       listeBbs.push(...(r.data as any[]))

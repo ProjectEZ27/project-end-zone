@@ -6,7 +6,7 @@ import { validerResultats } from '@/lib/validationResultats'
 
 export const dynamic = 'force-dynamic'
 
-// Mémoire de 60 secondes : plusieurs joueurs en même temps = un seul appel
+// Mémoire de 3 minutes : plusieurs joueurs rapprochés = un seul appel
 let memoire: { t: number; corps: any } | null = null
 
 export async function GET() {
@@ -17,7 +17,7 @@ export async function GET() {
     return NextResponse.json({ erreur: 'Non autorisé' }, { status: 401 })
   }
 
-  if (memoire && Date.now() - memoire.t < 60000) {
+  if (memoire && Date.now() - memoire.t < 180000) {
     return NextResponse.json(memoire.corps)
   }
 

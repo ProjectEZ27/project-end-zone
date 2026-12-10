@@ -3,6 +3,7 @@ import { BigBallSportsClient } from '@bigballsdata/sdk'
 import { createClient } from '@supabase/supabase-js'
 import { createClient as clientConnecte } from '@/lib/supabase/server'
 import { ADMIN_ID } from '@/lib/admin'
+import { lireEspn } from '@/lib/scoresEspn'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +17,6 @@ const EQUIPES: Record<string, string> = {
   'New York Jets': 'NYJ', 'Philadelphia Eagles': 'PHI', 'Pittsburgh Steelers': 'PIT', 'Seattle Seahawks': 'SEA',
   'San Francisco 49ers': 'SF', 'Tampa Bay Buccaneers': 'TB', 'Tennessee Titans': 'TEN', 'Washington Commanders': 'WAS',
 }
-const CODES_ESPN: Record<string, string> = { WSH: 'WAS', LAR: 'LA' }
 const JOUR = 86400000
 const texte = (t: string) => new Response(t, { headers: { 'content-type': 'text/plain; charset=utf-8' } })
 
@@ -53,25 +53,10 @@ export async function GET() {
   }
 
   const espn = new Map<string, string>()
-  try {
-    const jour = (t: number) => new Date(t).toISOString().slice(0, 10).replace(/-/g, '')
-    const r = await fetch(
-      `https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=${jour(maintenant - 7 * JOUR)}-${jour(maintenant)}&limit=200`,
-      { cache: 'no-store' }
-    )
-    if (!r.ok) throw new Error(`réponse ${r.status}`)
-    const donnees: any = await r.json()
-    for (const ev of donnees.events ?? []) {
-      const eq = ev.competitions?.[0]?.competitors ?? []
-      const away = eq.find((c: any) => c.homeAway === 'away')
-      const home = eq.find((c: any) => c.homeAway === 'home')
-      if (!away || !home) continue
-      const a = CODES_ESPN[away.team.abbreviation] ?? away.team.abbreviation
-      const b = CODES_ESPN[home.team.abbreviation] ?? home.team.abbreviation
-      espn.set(`${a} @ ${b}`, `${away.score}-${home.score}${ev.status?.type?.completed ? '' : ' (pas terminé)'}`)
-    }
-  } catch (e: any) {
-    erreurs.push(`ESPN : ${e?.message ?? 'erreur'}`)
+  const liste = await lireEspn(maintenant - 6 * JOUR, maintenant)
+  if (!liste) erreurs.push('ESPN ne répond pas')
+  for (const m of liste ?? []) {
+    espn.set(`${m.a} @ ${m.b}`, `${m.scoreA}-${m.scoreB}${m.fini ? '' : ' (pas terminé)'}`)
   }
 
   const blocs = (matchs ?? []).map((m) => {

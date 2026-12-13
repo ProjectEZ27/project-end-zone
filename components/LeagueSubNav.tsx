@@ -5,8 +5,6 @@ import {
   TbBallAmericanFootball,
   TbTrophy,
   TbUsers,
-  TbHistory,
-  TbSettings,
 } from 'react-icons/tb'
 
 export default async function LeagueSubNav({
@@ -17,7 +15,7 @@ export default async function LeagueSubNav({
 }: {
   ligueId: string
   ligueNom: string
-  actif: 'pronostics' | 'classement' | 'membres' | 'historique' | 'parametres'
+  actif: 'pronostics' | 'classement' | 'ligue' | 'membres' | 'historique' | 'parametres'
   estCommissaire?: boolean
 }) {
   const supabase = await createClient()
@@ -41,28 +39,39 @@ export default async function LeagueSubNav({
   }
   const ligues = [...parId.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
 
-  const pastilles = [
-    { key: 'pronostics', href: `/leagues/${ligueId}/pronostics`, label: 'Pronostics', Icon: TbBallAmericanFootball },
-    { key: 'classement', href: `/leagues/${ligueId}/classement`, label: 'Classement', Icon: TbTrophy },
-    { key: 'membres', href: `/leagues/${ligueId}/membres`, label: 'Membres', Icon: TbUsers },
-    { key: 'historique', href: `/leagues/${ligueId}/historique`, label: 'Historique', Icon: TbHistory },
-  ]
+  // Commissaire : nombre de demandes d'adhésion en attente, affiché sur « Ma ligue »
+  let demandes = 0
   if (estCommissaire) {
-    pastilles.push({ key: 'parametres', href: `/leagues/${ligueId}/parametres`, label: 'Paramètres', Icon: TbSettings })
+    const { count } = await supabase
+      .from('adhesions')
+      .select('id', { count: 'exact', head: true })
+      .eq('ligue_id', ligueId)
+      .eq('statut', 'en_attente')
+    demandes = count ?? 0
   }
+
+  // Membres, historique et paramètres sont rangés dans « Ma ligue »
+  const onglet = actif === 'pronostics' || actif === 'classement' ? actif : 'ligue'
+
+  const pastilles = [
+    { key: 'pronostics', href: `/leagues/${ligueId}/pronostics`, label: 'Résultats', Icon: TbBallAmericanFootball, badge: 0 },
+    { key: 'classement', href: `/leagues/${ligueId}/classement`, label: 'Classement', Icon: TbTrophy, badge: 0 },
+    { key: 'ligue', href: `/leagues/${ligueId}`, label: 'Ma ligue', Icon: TbUsers, badge: demandes },
+  ]
 
   return (
     <div style={{ marginBottom: 20 }}>
       <LeagueMenu ligueActuelleId={String(ligueId)} ligues={ligues} actif={actif} />
 
       <div style={{ display: 'flex', gap: 6, overflowX: 'auto' }}>
-        {pastilles.map(({ key, href, label, Icon }) => {
-          const estActif = key === actif
+        {pastilles.map(({ key, href, label, Icon, badge }) => {
+          const estActif = key === onglet
           return (
             <Link
               key={key}
               href={href}
               style={{
+                position: 'relative',
                 flex: 1,
                 background: '#16233F',
                 border: estActif ? '1px solid #C8352E' : '0.5px solid #33415a',
@@ -74,7 +83,15 @@ export default async function LeagueSubNav({
               }}
             >
               <Icon size={24} color={estActif ? '#C8352E' : '#9fb0c9'} style={{ display: 'block', margin: '0 auto' }} />
-              <div style={{ fontSize: 9, marginTop: 4 }}>{label}</div>
+              <div style={{ fontSize: 11, marginTop: 4 }}>{label}</div>
+              {badge > 0 && (
+                <span
+                  aria-label={`${badge} demande(s) en attente`}
+                  style={{ position: 'absolute', top: 6, right: 10, minWidth: 18, height: 18, borderRadius: 9, background: '#C8352E', fontSize: 11, fontWeight: 700, lineHeight: '18px' }}
+                >
+                  {badge}
+                </span>
+              )}
             </Link>
           )
         })}

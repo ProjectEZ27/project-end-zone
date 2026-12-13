@@ -35,7 +35,8 @@ export default function LeagueMenu({
   if (!actuelle) return null
 
   const peutChanger = ligues.length > 1
-  const section = actif === 'parametres' ? 'pronostics' : actif
+  // « Ma ligue » (et les paramètres) : on reste sur « Ma ligue » en changeant de ligue
+  const section = actif === 'ligue' || actif === 'parametres' ? '' : `/${actif}`
 
   const boutonStyle: React.CSSProperties = {
     width: '100%',
@@ -97,7 +98,7 @@ export default function LeagueMenu({
             return (
               <Link
                 key={l.id}
-                href={`/leagues/${l.id}/${section}`}
+                href={`/leagues/${l.id}${section}`}
                 onClick={() => setOuvert(false)}
                 style={{
                   display: 'flex',

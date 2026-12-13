@@ -67,7 +67,7 @@ export default function CarteLigue({
     <div style={{ position: 'relative', minWidth: 0 }}>
       <div style={{ position: 'relative' }}>
         <Link
-          href={`/leagues/${ligue.id}`}
+          href={`/leagues/${ligue.id}/pronostics`}
           style={{
             aspectRatio: avecReglages ? '1 / 1.12' : '1 / 1',
             boxSizing: 'border-box',

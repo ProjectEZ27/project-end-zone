@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect, notFound } from 'next/navigation'
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { NOMS_EQUIPES } from '@/lib/teamBadge'
 import MatchHeaderReadOnly from '@/components/MatchHeaderReadOnly'
@@ -7,6 +8,7 @@ import PicksColumns from '@/components/PicksColumns'
 import LeagueSubNav from '@/components/LeagueSubNav'
 import { orienter } from '@/lib/domicile'
 import BarreSemaines from '@/components/BarreSemaines'
+import TribunalLigue from '@/components/TribunalLigue'
 import { lireBloques, masquerProfils } from '@/lib/blocages'
 
 export default async function LeaguePronostics({
@@ -102,7 +104,8 @@ export default async function LeaguePronostics({
     .in('id', membreIds)
 
   // Joueurs bloqués : pseudo masqué pour celui qui regarde
-  const pseudoParId = new Map(masquerProfils(await lireBloques(user.id), profilesData).map((p) => [p.id, p.pseudo]))
+  const bloques = await lireBloques(user.id)
+  const pseudoParId = new Map(masquerProfils(bloques, profilesData).map((p) => [p.id, p.pseudo]))
 
   const { data: pronosticsLigue } = matchIds.length > 0
     ? await supabase
@@ -138,7 +141,19 @@ export default async function LeaguePronostics({
         }} />
       </div>
       <div style={{ maxWidth: 500, margin: '0 auto', padding: '40px 24px 100px', textAlign: 'center', color: 'white' }}>
-      <LeagueSubNav ligueId={id} ligueNom={league.nom} actif="pronostics" estCommissaire={estCommissaire} />      <p style={{ color: '#999', fontSize: 13, marginBottom: 12 }}>Résultats et pronostics de tous les membres</p>
+      <LeagueSubNav ligueId={id} ligueNom={league.nom} actif="pronostics" estCommissaire={estCommissaire} />
+      {/* Chargé à part : les résultats s'affichent sans l'attendre */}
+      <Suspense fallback={null}>
+        <TribunalLigue
+          supabase={supabase}
+          ligueId={Number(id)}
+          membreIds={membreIds}
+          userId={user.id}
+          infosCompte={user.user_metadata}
+          bloques={bloques}
+        />
+      </Suspense>
+      <p style={{ color: '#999', fontSize: 13, marginBottom: 12 }}>Résultats et pronostics de tous les membres</p>
 
       {(() => {
         const mesPronosFaits = (pronosticsLigue ?? []).filter((p) => p.utilisateur_id === user.id).length

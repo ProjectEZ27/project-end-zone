@@ -26,7 +26,11 @@ export default function PlaquePoints({
 
   return (
     <div className={classes} style={{ ['--plaque-couleur' as string]: estCouleurClaire(couleurEquipe) ? '#0b1226' : couleurEquipe }} aria-label={`${points} points`}>
-      <span className={styles.texte}>{gagnee ? `+${points} pts` : points}</span>
+      <span className={styles.texte}>
+        {gagnee ? '+' : ''}
+        {points}
+        <small className={styles.unite}>pts</small>
+      </span>
     </div>
   )
 }

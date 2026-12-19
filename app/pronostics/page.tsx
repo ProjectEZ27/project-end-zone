@@ -361,29 +361,13 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
         )
       })()}
 
-      {recapPoints && (() => {
-        // Primes de semaine du futur barème : mêmes seuils qu'aujourd'hui, valeurs ×10
-        const regles = seuilsSemaine(semaine, nombreMatchsComptes, (matchs ?? []).length)
-        const parfaite = (regles.bonus_perfect ?? 0) * 10
-        const bons = recapPoints.bonsPronos
-        const primeFinale =
-          (nombreMatchsComptes > 0 && bons === nombreMatchsComptes
-            ? regles.bonus_perfect ?? 0
-            : regles.seuil_bonus_2 && bons >= regles.seuil_bonus_2
-              ? regles.bonus_2 ?? 0
-              : regles.seuil_bonus_1 && bons >= regles.seuil_bonus_1
-                ? regles.bonus_1 ?? 0
-                : 0) * 10
-        return (
-          <RecapPointsTest
-            recap={recapPoints}
-            semaineTerminee={semaineTerminee}
-            nombreMatchsComptes={nombreMatchsComptes}
-            primeParfaite={parfaite}
-            primeFinale={primeFinale}
-          />
-        )
-      })()}
+      {recapPoints && (
+        <RecapPointsTest
+          recap={recapPoints}
+          semaineTerminee={semaineTerminee}
+          nombreMatchsComptes={nombreMatchsComptes}
+        />
+      )}
 
       {(!semaineTerminee || infosPasseesDisponibles) && (
         <BarreActionsSemaine

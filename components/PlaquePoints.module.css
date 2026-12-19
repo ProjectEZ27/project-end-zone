@@ -2,10 +2,9 @@
 .plaque {
   position: absolute;
   z-index: 36;
-  top: 91px;
-  min-width: 34px;
-  height: 20px;
-  padding: 0 8px;
+  bottom: 6px;
+  min-width: 30px;
+  padding: 3px 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -26,7 +25,9 @@
 
 /* Le texte est redressé pour rester droit dans la plaque penchée */
 .texte {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   transform: skewX(14deg);
   font-size: 13px;
   font-weight: 900;
@@ -35,12 +36,19 @@
   white-space: nowrap;
 }
 
+.unite {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  margin-top: 2px;
+  letter-spacing: 0;
+  line-height: 1;
+}
+
 .choisie {
   background: #ffffff;
   border: 2px solid #2ea866;
-  min-width: 40px;
-  height: 26px;
-  top: 88px;
+  min-width: 34px;
 }
 
 .choisie .texte {
@@ -61,9 +69,7 @@
 .verte {
   background: #2ea866;
   border: 2px solid #ffffff;
-  min-width: 40px;
-  height: 26px;
-  top: 88px;
+  min-width: 34px;
 }
 
 .verte .texte {
@@ -74,14 +80,13 @@
 /* Petits téléphones : plaques plus compactes pour ne pas recouvrir le bilan de l'équipe */
 @media (max-width: 400px) {
   .plaque {
-    min-width: 26px;
-    padding: 0 5px;
+    min-width: 24px;
+    padding: 3px 4px;
   }
 
   .choisie,
   .verte {
-    min-width: 28px;
-    padding: 0 4px;
+    min-width: 26px;
   }
 
   .gauche {
@@ -107,5 +112,9 @@
 
   .autre .texte {
     font-size: 11px;
+  }
+
+  .unite {
+    font-size: 8px;
   }
 }

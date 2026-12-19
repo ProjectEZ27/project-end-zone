@@ -155,6 +155,7 @@ const libelleQT = tempsRestant === 'Mi-temps'
         estNul ? styles.draw : '',
     isPending ? styles.pending : '',
     notYetOpen ? styles.notOpen : '',
+    plaquesActives ? styles.avecPlaques : '',
   ].filter(Boolean).join(' ')
 
   const cssVars = {

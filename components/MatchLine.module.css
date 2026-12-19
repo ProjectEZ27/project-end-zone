@@ -136,13 +136,20 @@
 }
 
 .scoreFinal {
-  font-size: 26px;
+  font-size: 22px;
   font-weight: 900;
   color: white;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  letter-spacing: 1px;
+}
+
+/* Test points selon les cotes (administrateur seul) : score plus gros, remonté au-dessus des plaques */
+.avecPlaques .scoreFinal {
+  font-size: 26px;
   text-shadow: 0 2px 8px rgba(0,0,0,0.9);
   letter-spacing: 0;
   position: relative;
-  top: -8px; /* remonte le score au-dessus des plaques de points */
+  top: -8px;
 }
 
 .scoreLive {
@@ -323,7 +330,7 @@
 }
 
 /* ===== États terminé : simplifiés (couleur + marque centrale unique) ===== */
-.match.finished .teamCode {
+.match.avecPlaques.finished .teamCode {
   font-size: 46px; /* codes un peu plus petits : le score au centre a plus de place */
   letter-spacing: 4px;
 }

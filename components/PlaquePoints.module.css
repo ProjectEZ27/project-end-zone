@@ -35,30 +35,40 @@
   white-space: nowrap;
 }
 
-.blanche {
+.choisie {
   background: #ffffff;
+  border: 2px solid #2ea866;
+  min-width: 40px;
+  height: 26px;
+  top: 88px;
 }
 
-.blanche .texte {
+.choisie .texte {
   color: var(--plaque-couleur);
+  font-size: 14px;
 }
 
-.marine {
-  background: #0b1226;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+.autre {
+  background: rgba(0, 0, 0, 0.4);
 }
 
-.marine .texte {
-  color: #ffffff;
+.autre .texte {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .verte {
   background: #2ea866;
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  border: 2px solid #ffffff;
+  min-width: 40px;
+  height: 26px;
+  top: 88px;
 }
 
 .verte .texte {
   color: #ffffff;
+  font-size: 14px;
 }
 
 /* Petits téléphones : plaques plus compactes pour ne pas recouvrir le bilan de l'équipe */
@@ -66,6 +76,20 @@
   .plaque {
     min-width: 26px;
     padding: 0 5px;
+  }
+
+  .choisie,
+  .verte {
+    min-width: 28px;
+    padding: 0 4px;
+  }
+
+  .gauche {
+    right: calc(52.3% + 2px);
+  }
+
+  .droite {
+    left: calc(47.7% + 2px);
   }
 
   .gauche {
@@ -76,7 +100,12 @@
     left: calc(47.7% + 3px);
   }
 
-  .texte {
-    font-size: 12px;
+  .choisie .texte,
+  .verte .texte {
+    font-size: 13px;
+  }
+
+  .autre .texte {
+    font-size: 11px;
   }
 }

@@ -8,6 +8,7 @@ import DuelsExpert, { type StatsEquipe } from '@/components/DuelsExpert'
 import { TiretsForme, RondsForme, useEnvolForme, legendeForme } from '@/components/Forme'
 import type { ResultatForme } from '@/lib/bilanEquipes'
 import type { InfosStade } from '@/lib/stades'
+import PlaquePoints from '@/components/PlaquePoints'
 
 interface MatchLineProps {
   matchId: string
@@ -34,6 +35,8 @@ interface MatchLineProps {
   forme2?: ResultatForme[]
   expert?: { actif: boolean; stats1: StatsEquipe; stats2: StatsEquipe; stade?: InfosStade | null } | null
   infosAvantMatch?: boolean // vrai quand les infos affichées sont celles figées au coup d'envoi
+  points1?: number | null // TEST administrateur : points de l'équipe de gauche selon les cotes
+  points2?: number | null // TEST administrateur : points de l'équipe de droite selon les cotes
 }
 
 function Streaks({ side }: { side: 'left' | 'right' }) {
@@ -89,6 +92,8 @@ export default function MatchLine({
   forme2,
   expert,
   infosAvantMatch = false,
+  points1 = null,
+  points2 = null,
 }: MatchLineProps) {
   const [optimisticSelectedTeam, setOptimisticSelectedTeam] = useOptimistic(selectedTeam)
   // Le « i » du match : à l'ouverture, les tirets de la carte descendent dans la fiche
@@ -129,6 +134,7 @@ const libelleQT = tempsRestant === 'Mi-temps'
   const canClick = ouvert && !locked && !finished
   const isPending = canClick && !optimisticSelectedTeam
   const notYetOpen = !ouvert && !locked && !finished
+  const plaquesActives = points1 != null && points2 != null
 
   // Une liste vide compte aussi : en début de saison, les 5 cases sont grises
   const aForme = forme1 != null || forme2 != null
@@ -205,8 +211,10 @@ const libelleQT = tempsRestant === 'Mi-temps'
         <TiretsForme equipe={team2.code} forme={forme2} partis={infoOuverte} className={`${styles.bandeForme} ${styles.bandeDroite}`} />
       )}
 
-      {isPending && <div className={styles.pendingBadge}>À pronostiquer</div>}
-      {notYetOpen && <div className={styles.notOpenBadge}>Pas encore ouvert</div>}
+      {/* Pendant le test des plaques de points, les étiquettes du bas sont masquées (elles occupent la même place) :
+          le cadre orange en pointillés signale déjà un match à pronostiquer */}
+      {isPending && !plaquesActives && <div className={styles.pendingBadge}>À pronostiquer</div>}
+      {notYetOpen && !plaquesActives && <div className={styles.notOpenBadge}>Pas encore ouvert</div>}
 
       <div className={teamLeftClasses}>
         {canClick ? (
@@ -289,6 +297,26 @@ const libelleQT = tempsRestant === 'Mi-temps'
           <div className={`${styles.resultBadge} ${won ? styles.resultCheck : styles.resultCross}`} />
         )}
       </div>
+
+      {/* TEST administrateur : points de chaque équipe selon les cotes (rien n'est affiché pour les autres joueurs) */}
+      {plaquesActives && (
+        <>
+          <PlaquePoints
+            points={points1 ?? 0}
+            couleurEquipe={color1.primary}
+            cote="gauche"
+            choisie={chosenLeft}
+            gagnee={won && chosenLeft}
+          />
+          <PlaquePoints
+            points={points2 ?? 0}
+            couleurEquipe={color2.primary}
+            cote="droite"
+            choisie={chosenRight}
+            gagnee={won && chosenRight}
+          />
+        </>
+      )}
       </div>
 
       {estNul && (

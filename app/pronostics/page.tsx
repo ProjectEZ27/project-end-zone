@@ -21,6 +21,9 @@ import { listerSemainesAvecScores } from '@/lib/scoresSemaines'
 import { choisirInfos, lirePhotos, enregistrerPhotos, signatureInfos, type InfosMatch, type Photo } from '@/lib/infosAvantMatch'
 import { stadeDuMatch, type InfosStade, type PrevisionMeteo } from '@/lib/stades'
 import { lirePrevision } from '@/lib/meteo'
+import { ADMIN_ID } from '@/lib/admin'
+import { pointsDepuisCotes, calculerRecapPoints } from '@/lib/pointsCotes'
+import RecapPointsTest from '@/components/RecapPointsTest'
 
 export default async function Pronostics({ searchParams }: { searchParams: Promise<{ semaine?: string }> }) {
   const { semaine: semaineParam } = await searchParams
@@ -178,6 +181,25 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
 
   const nombreFaits = (mesPronostics ?? []).filter((p) => !idsMatchsNuls.has(p.match_id)).length
   const nombreTotal = nombreMatchsComptes
+
+  // TEST administrateur : points de chaque équipe selon les cotes figées de la semaine.
+  // La base ne répond qu'au compte administrateur : pour tous les autres joueurs, rien n'est lu ni affiché.
+  const pointsParMatch = new Map<number, [number, number]>()
+  if (user.id === ADMIN_ID && (matchs ?? []).length > 0) {
+    const { data: cotes } = await supabase
+      .from('cotes_matchs')
+      .select('match_id, cote_a, cote_b')
+      .in('match_id', (matchs ?? []).map((m) => m.id))
+    for (const c of cotes ?? []) pointsParMatch.set(c.match_id, pointsDepuisCotes(c.cote_a, c.cote_b))
+  }
+  const testPointsActif = pointsParMatch.size > 0
+  const pointsDuMatch = (matchId: number | string): [number | null, number | null] => {
+    const p = pointsParMatch.get(Number(matchId))
+    return p ? orienter(p[0], p[1]) : [null, null]
+  }
+  const recapPoints = testPointsActif
+    ? calculerRecapPoints(matchs ?? [], mesPronostics, pointsParMatch, idsMatchsNuls)
+    : null
 
   // Score du joueur sur une semaine terminée (rien tant que la semaine n'est pas finie)
   const semaineTerminee = (matchs ?? []).length > 0 && (matchs ?? []).every((m) => m.statut === 'termine')
@@ -339,6 +361,30 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
         )
       })()}
 
+      {recapPoints && (() => {
+        // Primes de semaine du futur barème : mêmes seuils qu'aujourd'hui, valeurs ×10
+        const regles = seuilsSemaine(semaine, nombreMatchsComptes, (matchs ?? []).length)
+        const parfaite = (regles.bonus_perfect ?? 0) * 10
+        const bons = recapPoints.bonsPronos
+        const primeFinale =
+          (nombreMatchsComptes > 0 && bons === nombreMatchsComptes
+            ? regles.bonus_perfect ?? 0
+            : regles.seuil_bonus_2 && bons >= regles.seuil_bonus_2
+              ? regles.bonus_2 ?? 0
+              : regles.seuil_bonus_1 && bons >= regles.seuil_bonus_1
+                ? regles.bonus_1 ?? 0
+                : 0) * 10
+        return (
+          <RecapPointsTest
+            recap={recapPoints}
+            semaineTerminee={semaineTerminee}
+            nombreMatchsComptes={nombreMatchsComptes}
+            primeParfaite={parfaite}
+            primeFinale={primeFinale}
+          />
+        )
+      })()}
+
       {(!semaineTerminee || infosPasseesDisponibles) && (
         <BarreActionsSemaine
           key={semaine.id}
@@ -426,6 +472,7 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
                   const [scoreG, scoreD] = orienter(match.score_a, match.score_b)
                   const [directG, directD] = orienter(match.score_a_direct, match.score_b_direct)
                   const choix = infosParMatch.get(String(match.id))
+                  const [pointsG, pointsD] = pointsDuMatch(match.id)
                   return (
                     <MatchLine
                       key={match.id}
@@ -448,6 +495,8 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
                       bilan2={bilanParEquipe[codeD] ?? null}
                       forme1={calculerForme(matchsJoues, codeG, match.coup_envoi)}
                       forme2={calculerForme(matchsJoues, codeD, match.coup_envoi)}
+                      points1={pointsG}
+                      points2={pointsD}
                     />
                   )
                 })}
@@ -459,6 +508,7 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
             {(matchs ?? []).map((match) => {
               const [codeG, codeD] = orienter(match.equipe_a, match.equipe_b)
               const [scoreG, scoreD] = orienter(match.score_a, match.score_b)
+              const [pointsG, pointsD] = pointsDuMatch(match.id)
               return (
                 <MatchLine
                   key={match.id}
@@ -467,6 +517,8 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
                   team2={{ code: codeD, name: NOMS_EQUIPES[codeD] ?? codeD }}
                   score1={scoreG}
                   score2={scoreD}
+                  points1={pointsG}
+                  points2={pointsD}
                   selectedTeam={null}
                   locked={false}
                   finished={false}

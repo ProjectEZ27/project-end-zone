@@ -68,13 +68,18 @@
 
 .verte {
   background: #2ea866;
-  border: 2px solid #ffffff;
-  min-width: 34px;
+  border: 1px solid #ffffff;
+  bottom: 5px;
+  min-width: 30px;
 }
 
 .verte .texte {
   color: #ffffff;
-  font-size: 14px;
+  font-size: 12px;
+}
+
+.verte .unite {
+  font-size: 8px;
 }
 
 /* Petits téléphones : plaques plus compactes pour ne pas recouvrir le bilan de l'équipe */
@@ -105,9 +110,12 @@
     left: calc(47.7% + 3px);
   }
 
-  .choisie .texte,
-  .verte .texte {
+  .choisie .texte {
     font-size: 13px;
+  }
+
+  .verte .texte {
+    font-size: 12px;
   }
 
   .autre .texte {

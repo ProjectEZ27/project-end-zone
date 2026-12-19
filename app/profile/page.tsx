@@ -7,6 +7,8 @@ import { calculerClassementSaison } from '@/lib/scoring'
 import SloganIntro from '@/components/SloganIntro'
 import { getCouleurAccent } from '@/lib/teamColors'
 import { estMatchNul } from '@/lib/matchNul'
+import { ADMIN_ID } from '@/lib/admin'
+import Link from 'next/link'
 
 export default async function Profile({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error: errorMessage } = await searchParams
@@ -401,6 +403,14 @@ backgroundImage: profile?.equipe_favorite
 
           </div>
         </div>
+
+        {user.id === ADMIN_ID && (
+          <Link href="/palmares" style={{ display: 'block', marginTop: 16, padding: 16, background: 'rgba(224,178,58,0.08)', border: '1px dashed #e0b23a', borderRadius: 12, textAlign: 'left', textDecoration: 'none', color: '#fff' }}>
+            <div style={{ fontSize: 10, letterSpacing: 1, color: '#e0b23a', fontWeight: 800 }}>TEST · VISIBLE PAR TOI SEUL</div>
+            <div style={{ fontSize: 16, fontWeight: 800, marginTop: 4 }}>Palmarès et badges</div>
+            <div style={{ fontSize: 12, color: '#9fb0cc', marginTop: 2 }}>Voir tous les badges, leurs niveaux et leurs seuils →</div>
+          </Link>
+        )}
 
         <div style={{ marginTop: 16, padding: 16, background: '#16233F', border: '0.5px solid #33415a', borderRadius: 12, textAlign: 'left' }}>
           <LienPreferences />

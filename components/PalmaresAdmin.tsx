@@ -2,91 +2,143 @@
 
 import { useState } from 'react'
 import { BADGES, FAMILLES, NIVEAUX, NOMS_NIVEAUX, type BadgePalmares } from '@/lib/palmaresBadges'
+import type { EtatPalmares } from '@/lib/palmaresEtat'
 
 const COULEURS_NIVEAUX = ['#b8743a', '#b9bfcc', '#e0b23a', '#8fd4e8']
+const GRIS = 'grayscale(1) brightness(0.55)'
+
+type Mode = 'apercu' | 'reel'
+
+function niveauAtteint(b: BadgePalmares, etat: EtatPalmares): number {
+  // 0 = pas obtenu, 1..4 = Bronze..Platine ; pour un badge unique, 1 = obtenu
+  const e = etat[b.nom]
+  if (!e) return 0
+  if (b.seuils) return b.seuils.filter(s => (e.compte ?? 0) >= s).length
+  return e.obtenu ? 1 : 0
+}
 
 function src(b: BadgePalmares, niveau: number) {
   return b.seuils ? `/palmares/${b.image}_${NIVEAUX[niveau]}.webp` : `/palmares/${b.image}.webp`
 }
 
-export default function PalmaresAdmin() {
-  // true = tout en couleur, secrets révélés (aperçu). false = comme verra un joueur qui n'a rien débloqué.
-  const [apercu, setApercu] = useState(true)
+export default function PalmaresAdmin({ etat }: { etat: EtatPalmares }) {
+  const [mode, setMode] = useState<Mode>('reel')
+  const [onglet, setOnglet] = useState(FAMILLES[0].id)
   const [choisi, setChoisi] = useState<BadgePalmares | null>(null)
+
+  const famille = FAMILLES.find(f => f.id === onglet)!
+  const liste = BADGES.filter(b => b.famille === onglet)
+  const groupes = Array.from(new Set(liste.map(b => b.groupe)))
+  const calcule = (b: BadgePalmares) => !!etat[b.nom]
 
   return (
     <div>
       <div style={{ padding: '10px 12px', border: '1px dashed #e0b23a', borderRadius: 10, background: 'rgba(224,178,58,0.08)', color: '#e0b23a', fontSize: 12, lineHeight: 1.4 }}>
-        <strong>TEST · VISIBLE PAR TOI SEUL.</strong> Aucun badge n’est encore calculé : cette page sert à valider le rendu.
+        <strong>TEST · VISIBLE PAR TOI SEUL.</strong> Page de validation du rendu des badges.
       </div>
 
       <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
-        {[
-          { v: true, t: 'Aperçu complet' },
-          { v: false, t: 'Vue joueur' },
-        ].map(o => (
+        {([
+          { v: 'reel', t: 'Mon état réel' },
+          { v: 'apercu', t: 'Aperçu complet' },
+        ] as { v: Mode; t: string }[]).map(o => (
           <button
-            key={o.t}
-            onClick={() => setApercu(o.v)}
+            key={o.v}
+            onClick={() => setMode(o.v)}
             style={{
               flex: 1, padding: '9px 8px', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-              border: '1px solid ' + (apercu === o.v ? '#2ea866' : '#33415a'),
-              background: apercu === o.v ? 'rgba(46,168,102,0.15)' : '#16233F',
-              color: apercu === o.v ? '#fff' : '#9fb0cc',
+              border: '1px solid ' + (mode === o.v ? '#2ea866' : '#33415a'),
+              background: mode === o.v ? 'rgba(46,168,102,0.15)' : '#16233F',
+              color: mode === o.v ? '#fff' : '#9fb0cc',
             }}
           >
             {o.t}
           </button>
         ))}
       </div>
-      <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 6 }}>
-        {apercu ? 'Tous les badges en couleur, secrets révélés.' : 'Comme un joueur qui n’a encore rien débloqué : badges grisés, secrets cachés.'}
+      <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 6, lineHeight: 1.4 }}>
+        {mode === 'reel'
+          ? 'Ce que tu aurais aujourd’hui, d’après tes vrais pronostics. Les badges marqués « non calculé » ne peuvent pas encore être évalués : ils apparaissent grisés.'
+          : 'Tous les badges en couleur, secrets révélés, pour juger le visuel.'}
       </div>
 
-      {FAMILLES.map(f => {
-        const liste = BADGES.filter(b => b.famille === f.id)
-        const groupes = Array.from(new Set(liste.map(b => b.groupe)))
-        return (
-          <section key={f.id} style={{ marginTop: 22 }}>
-            <h2 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>{f.nom} <span style={{ fontSize: 12, color: '#7a8aa5', fontWeight: 600 }}>· {liste.length}</span></h2>
-            <p style={{ fontSize: 12, color: '#9fb0cc', margin: '2px 0 8px' }}>{f.intro}</p>
-            {groupes.map(g => (
-              <div key={g} style={{ marginBottom: 10 }}>
-                <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, color: '#7a8aa5', margin: '8px 0 6px' }}>{g}</div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
-                  {liste.filter(b => b.groupe === g).map(b => {
-                    const cache = !apercu && b.secret
-                    const grise = !apercu
-                    return (
-                      <button
-                        key={b.nom}
-                        onClick={() => setChoisi(b)}
-                        style={{ background: '#16233F', border: '0.5px solid #33415a', borderRadius: 12, padding: '8px 4px 6px', cursor: 'pointer', color: '#fff', textAlign: 'center' }}
-                        aria-label={cache ? 'Badge secret' : b.nom}
-                      >
-                        {cache ? (
-                          <div style={{ width: '100%', aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 800, color: '#33415a' }}>?</div>
-                        ) : (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={src(b, b.seuils ? 3 : 0)}
-                            alt=""
-                            loading="lazy"
-                            style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', filter: grise ? 'grayscale(1) brightness(0.55)' : 'none', opacity: grise ? 0.8 : 1 }}
-                          />
-                        )}
-                        <div style={{ fontSize: 11, fontWeight: 700, marginTop: 2, lineHeight: 1.2, minHeight: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          {cache ? 'Secret' : b.nom}
-                        </div>
-                      </button>
-                    )
-                  })}
-                </div>
+      <div style={{ display: 'flex', gap: 4, marginTop: 14, borderBottom: '1px solid #33415a' }}>
+        {FAMILLES.map(f => {
+          const l = BADGES.filter(b => b.famille === f.id)
+          const gagnes = l.filter(b => niveauAtteint(b, etat) > 0).length
+          const actif = onglet === f.id
+          return (
+            <button
+              key={f.id}
+              onClick={() => setOnglet(f.id)}
+              style={{
+                flex: 1, padding: '8px 2px', background: 'none', border: 'none', cursor: 'pointer',
+                borderBottom: '2px solid ' + (actif ? '#2ea866' : 'transparent'),
+                color: actif ? '#fff' : '#7a8aa5', fontSize: 12, fontWeight: 700, lineHeight: 1.2,
+              }}
+            >
+              {f.nom}
+              <div style={{ fontSize: 10, fontWeight: 600, color: actif ? '#9fb0cc' : '#5d6c86', marginTop: 2 }}>
+                {mode === 'reel' ? `${gagnes}/${l.length}` : l.length}
               </div>
-            ))}
-          </section>
-        )
-      })}
+            </button>
+          )
+        })}
+      </div>
+
+      <p style={{ fontSize: 12, color: '#9fb0cc', margin: '10px 0 0' }}>{famille.intro}</p>
+
+      {groupes.map(g => (
+        <div key={g} style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 1, color: '#7a8aa5', margin: '12px 0 6px' }}>{g}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+            {liste.filter(b => b.groupe === g).map(b => {
+              const niv = niveauAtteint(b, etat)
+              const reel = mode === 'reel'
+              const obtenu = !reel || niv > 0
+              const cache = reel && b.secret && niv === 0
+              const e = etat[b.nom]
+              const imgNiveau = b.seuils ? (reel ? Math.max(niv, 1) - 1 : 3) : 0
+              let pastille = ''
+              if (reel && niv > 0) {
+                if (b.seuils) pastille = NOMS_NIVEAUX[niv - 1]
+                else if (e?.compte && e.compte > 0 && b.nom !== 'Finale') pastille = `× ${e.compte}`
+                else if (e?.compte && b.nom === 'Finale') pastille = `× ${e.compte}`
+              } else if (reel && b.seuils && calcule(b)) {
+                pastille = `${e?.compte ?? 0}/${b.seuils[0]}`
+              } else if (reel && !calcule(b)) {
+                pastille = 'non calculé'
+              }
+              return (
+                <button
+                  key={b.nom}
+                  onClick={() => setChoisi(b)}
+                  style={{ background: '#16233F', border: '0.5px solid #33415a', borderRadius: 12, padding: '8px 4px 6px', cursor: 'pointer', color: '#fff', textAlign: 'center' }}
+                  aria-label={cache ? 'Badge secret' : b.nom}
+                >
+                  {cache ? (
+                    <div style={{ width: '100%', aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 800, color: '#33415a' }}>?</div>
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={src(b, imgNiveau)}
+                      alt=""
+                      loading="lazy"
+                      style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', filter: obtenu ? 'none' : GRIS, opacity: obtenu ? 1 : 0.8 }}
+                    />
+                  )}
+                  <div style={{ fontSize: 11, fontWeight: 700, marginTop: 2, lineHeight: 1.2, minHeight: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {cache ? 'Secret' : b.nom}
+                  </div>
+                  <div style={{ fontSize: 10, fontWeight: 700, minHeight: 14, color: reel && niv > 0 ? (b.seuils ? COULEURS_NIVEAUX[niv - 1] : '#2ea866') : '#7a8aa5' }}>
+                    {pastille}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
 
       {choisi && (
         <div
@@ -97,7 +149,7 @@ export default function PalmaresAdmin() {
             onClick={e => e.stopPropagation()}
             style={{ width: '100%', maxWidth: 520, maxHeight: '85vh', overflowY: 'auto', background: '#0f1a30', borderTop: '1px solid #33415a', borderRadius: '16px 16px 0 0', padding: '16px 16px 28px' }}
           >
-            <Detail b={choisi} apercu={apercu} fermer={() => setChoisi(null)} />
+            <Detail b={choisi} mode={mode} etat={etat} fermer={() => setChoisi(null)} />
           </div>
         </div>
       )}
@@ -105,8 +157,16 @@ export default function PalmaresAdmin() {
   )
 }
 
-function Detail({ b, apercu, fermer }: { b: BadgePalmares; apercu: boolean; fermer: () => void }) {
-  const cache = !apercu && b.secret
+function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat: EtatPalmares; fermer: () => void }) {
+  const reel = mode === 'reel'
+  const niv = niveauAtteint(b, etat)
+  const e = etat[b.nom]
+  const calcule = !!e
+  const cache = reel && b.secret && niv === 0
+  const compte = e?.compte ?? 0
+  const prochain = b.seuils?.find(s => compte < s)
+  const palier = b.seuils ? (reel ? Math.max(niv, 1) - 1 : 3) : 0
+  const gris = reel && niv === 0
   return (
     <div style={{ textAlign: 'center' }}>
       {cache ? (
@@ -118,21 +178,46 @@ function Detail({ b, apercu, fermer }: { b: BadgePalmares; apercu: boolean; ferm
       ) : (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src(b, b.seuils ? 3 : 0)} alt={b.nom} style={{ width: 170, height: 170, objectFit: 'contain', filter: apercu ? 'none' : 'grayscale(1) brightness(0.6)' }} />
+          <img src={src(b, palier)} alt={b.nom} style={{ width: 170, height: 170, objectFit: 'contain', filter: gris ? GRIS : 'none' }} />
           <div style={{ fontSize: 19, fontWeight: 800, marginTop: 4 }}>{b.nom}</div>
-          {b.secret && <div style={{ fontSize: 11, color: '#e0b23a', marginTop: 2 }}>Badge secret (révélé pour toi)</div>}
+          {b.secret && <div style={{ fontSize: 11, color: '#e0b23a', marginTop: 2 }}>Badge secret{reel ? '' : ' (révélé pour toi)'}</div>}
           {b.saisonProchaine && <div style={{ fontSize: 11, color: '#8fd4e8', marginTop: 2 }}>Saison prochaine (barème des cotes)</div>}
+          {reel && (
+            <div style={{ marginTop: 8, fontSize: 13, fontWeight: 700, color: !calcule ? '#7a8aa5' : niv > 0 ? '#2ea866' : '#9fb0cc' }}>
+              {!calcule
+                ? 'Pas encore calculé pour ce badge'
+                : b.seuils
+                  ? niv > 0
+                    ? `Niveau ${NOMS_NIVEAUX[niv - 1]} obtenu · ${compte} au compteur`
+                    : `Pas encore obtenu · ${compte} au compteur`
+                  : niv > 0
+                    ? 'Obtenu' + (e?.compte ? ` · ${e.compte}` : '')
+                    : 'Pas encore obtenu'}
+            </div>
+          )}
+          {reel && b.seuils && calcule && prochain !== undefined && (
+            <div style={{ marginTop: 8 }}>
+              <div style={{ height: 8, borderRadius: 4, background: '#16233F', overflow: 'hidden' }}>
+                <div style={{ height: '100%', width: `${Math.min(100, (compte / prochain) * 100)}%`, background: '#2ea866' }} />
+              </div>
+              <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 4 }}>Prochain niveau : {compte}/{prochain}</div>
+            </div>
+          )}
           <p style={{ fontSize: 13, color: '#cdd7e8', lineHeight: 1.5, textAlign: 'left', margin: '12px 0 0' }}>{b.regle}</p>
           {b.seuils && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 14 }}>
-              {b.seuils.map((s, i) => (
-                <div key={i} style={{ background: '#16233F', border: '0.5px solid #33415a', borderRadius: 10, padding: '6px 2px' }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src(b, i)} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', filter: apercu ? 'none' : 'grayscale(1) brightness(0.55)' }} />
-                  <div style={{ fontSize: 10, fontWeight: 800, color: COULEURS_NIVEAUX[i] }}>{NOMS_NIVEAUX[i]}</div>
-                  <div style={{ fontSize: 13, fontWeight: 800 }}>{s}</div>
-                </div>
-              ))}
+              {b.seuils.map((s, i) => {
+                const fait = reel && niv > i
+                const g = reel && !fait
+                return (
+                  <div key={i} style={{ background: '#16233F', border: '0.5px solid ' + (fait ? '#2ea866' : '#33415a'), borderRadius: 10, padding: '6px 2px' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src(b, i)} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', filter: g ? GRIS : 'none' }} />
+                    <div style={{ fontSize: 10, fontWeight: 800, color: COULEURS_NIVEAUX[i] }}>{NOMS_NIVEAUX[i]}</div>
+                    <div style={{ fontSize: 13, fontWeight: 800 }}>{s}</div>
+                  </div>
+                )
+              })}
             </div>
           )}
           {b.seuils && b.unite && <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 6 }}>Compteur : {b.unite}</div>}

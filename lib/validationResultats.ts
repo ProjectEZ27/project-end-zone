@@ -1,27 +1,19 @@
-// Validation des scores finaux (règle de Romain, 10/12/2026) :
-//  - un match n'est validé que si Big Ball Sports ET ESPN le disent terminé, avec le même score ;
-//  - sinon il reste en attente et on revérifie (tâche planifiée toutes les 10 minutes) ;
-//  - toujours bloqué au bout d'1 heure : un e-mail, et Romain vérifie.
-import { BigBallSportsClient } from '@bigballsdata/sdk'
+// Validation des scores finaux (règle de Romain, 20/12/2026) : ESPN seul.
+//  - un match est validé quand ESPN le dit terminé depuis au moins 15 minutes (le score pris est celui du moment
+//    de la validation : si ESPN corrige dans l'intervalle, on prend la correction) ;
+//  - si ESPN rouvre un match entre-temps (plus « terminé »), le compte à rebours repart de zéro ;
+//  - tâche planifiée toutes les 10 minutes + visites de la page Pronostics ;
+//  - ESPN ne dit toujours pas « terminé » 5 h après le coup d'envoi : un e-mail, et Romain vérifie.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { lireEspn, trouverEspn } from '@/lib/scoresEspn'
 
-const CORRESPONDANCE_EQUIPES: Record<string, string> = {
-  'Arizona Cardinals': 'ARI', 'Atlanta Falcons': 'ATL', 'Baltimore Ravens': 'BAL', 'Buffalo Bills': 'BUF',
-  'Carolina Panthers': 'CAR', 'Chicago Bears': 'CHI', 'Cincinnati Bengals': 'CIN', 'Cleveland Browns': 'CLE',
-  'Dallas Cowboys': 'DAL', 'Denver Broncos': 'DEN', 'Detroit Lions': 'DET', 'Green Bay Packers': 'GB',
-  'Houston Texans': 'HOU', 'Indianapolis Colts': 'IND', 'Jacksonville Jaguars': 'JAX', 'Kansas City Chiefs': 'KC',
-  'Los Angeles Rams': 'LA', 'Los Angeles Chargers': 'LAC', 'Las Vegas Raiders': 'LV', 'Miami Dolphins': 'MIA',
-  'Minnesota Vikings': 'MIN', 'New England Patriots': 'NE', 'New Orleans Saints': 'NO', 'New York Giants': 'NYG',
-  'New York Jets': 'NYJ', 'Philadelphia Eagles': 'PHI', 'Pittsburgh Steelers': 'PIT', 'Seattle Seahawks': 'SEA',
-  'San Francisco 49ers': 'SF', 'Tampa Bay Buccaneers': 'TB', 'Tennessee Titans': 'TEN', 'Washington Commanders': 'WAS',
-}
+const MINUTE = 60 * 1000
+const HEURE = 60 * MINUTE
+const DELAI_CONFIRMATION = 15 * MINUTE // ESPN doit dire « terminé » depuis au moins ce temps
+const DELAI_MATCH_BLOQUE = 5 * HEURE // ESPN ne dit pas « terminé » 5 h après le coup d'envoi
 
-const HEURE = 3600 * 1000
-const DELAI_ALERTE = 1 * HEURE // désaccord depuis 1 h
-const DELAI_MATCH_BLOQUE = 5 * HEURE // aucune des deux sources ne dit « terminé » 5 h après le coup d'envoi
-
+// `ecart_depuis` (colonne qui existait déjà) sert maintenant à noter « depuis quand ESPN dit terminé »
 type Ligne = {
   id: number
   equipe_a: string
@@ -51,20 +43,20 @@ async function envoyerAlerte(sujet: string, html: string): Promise<boolean> {
   }
 }
 
-function messageAlerte(m: Ligne, bbs: string, espn: string, a: number | string, b: number | string) {
+function messageAlerte(m: Ligne, espn: string, a: number | string, b: number | string) {
   const nom = `${m.equipe_a} @ ${m.equipe_b}`
   const gagnant =
     typeof a === 'number' && typeof b === 'number'
       ? b > a ? `'${m.equipe_b}'` : a > b ? `'${m.equipe_a}'` : 'null'
       : `'EQUIPE_GAGNANTE'`
-  return `<p>Le match <b>${nom}</b> n’est pas validé : les deux sources ne sont pas d’accord.</p>
-<ul><li>Big Ball Sports : ${bbs}</li><li>ESPN : ${espn}</li></ul>
+  return `<p>Le match <b>${nom}</b> n’est pas validé : 5 h après le coup d’envoi, ESPN ne le donne toujours pas comme terminé.</p>
+<ul><li>ESPN : ${espn}</li></ul>
 <p>Le site continue de vérifier. Si rien ne bouge, regarde le vrai score sur Google, puis dans Supabase (SQL Editor)
 colle cette ligne <b>après avoir vérifié les chiffres</b> (${m.equipe_a} = score_a, ${m.equipe_b} = score_b) :</p>
 <pre>update matchs set statut = 'termine', score_a = ${a}, score_b = ${b}, equipe_gagnante = ${gagnant} where id = ${m.id};</pre>`
 }
 
-/** Compare les deux sources pour chaque match en attente. « simulation » : ne modifie et n'envoie rien. */
+/** Regarde ESPN pour chaque match en attente. « simulation » : ne modifie et n'envoie rien. */
 export async function validerResultats(supabase: SupabaseClient, simulation = false): Promise<Bilan> {
   const maintenant = Date.now()
   const { data, error } = await supabase
@@ -81,44 +73,33 @@ export async function validerResultats(supabase: SupabaseClient, simulation = fa
   let miseAJourTotal = 0
   if (enAttente.length === 0) return { enAttente: 0, miseAJourTotal, resultats }
 
-  const bbsClient = new BigBallSportsClient(process.env.BBS_API_KEY!)
-  const listeBbs: any[] = []
-  // On ne demande que les dates des matchs en attente (pour économiser les demandes).
-  // Un match joué la nuit en heure UTC peut être classé à la date de la veille.
-  const dates = new Set<string>()
-  for (const m of enAttente) {
-    const coup = new Date(m.coup_envoi).getTime()
-    dates.add(new Date(coup).toISOString().split('T')[0])
-    dates.add(new Date(coup - 12 * HEURE).toISOString().split('T')[0])
-  }
-  for (const date of dates) {
-    try {
-      const r = await bbsClient.matches.list({ sport: 'american_football', league: 'nfl', date })
-      listeBbs.push(...(r.data as any[]))
-    } catch (e: any) {
-      resultats.push(`ERREUR Big Ball Sports (${date}) : ${e?.message ?? 'inconnue'}`)
-    }
-  }
-  const listeEspn = await lireEspn(maintenant - 72 * HEURE, maintenant)
+  const erreursEspn: string[] = []
+  const listeEspn = await lireEspn(maintenant - 72 * HEURE, maintenant, erreursEspn)
+  if (!listeEspn) resultats.push('ERREUR ESPN ne répond pas')
+  else if (erreursEspn.length > 0) resultats.push(`ATTENTION ${erreursEspn.length} journée(s) ESPN non lues : ${erreursEspn.slice(0, 2).join(' | ')}`)
 
   for (const m of enAttente) {
     const nom = `${m.equipe_a} @ ${m.equipe_b}`
     const coup = new Date(m.coup_envoi).getTime()
-    const bbs = listeBbs.find(
-      (x) =>
-        (CORRESPONDANCE_EQUIPES[x.away?.name] ?? x.away?.short_name) === m.equipe_a &&
-        (CORRESPONDANCE_EQUIPES[x.home?.name] ?? x.home?.short_name) === m.equipe_b &&
-        Math.abs(new Date(x.kickoff_utc).getTime() - coup) < 6 * HEURE
-    )
     const espn = trouverEspn(listeEspn, m.equipe_a, m.equipe_b, coup)
 
-    const bbsFini = bbs?.status === 'finished' && bbs.score?.away != null && bbs.score?.home != null
-    const espnFini = !!espn?.fini
-
-    // 1. Les deux sont d'accord : on valide
-    if (bbsFini && espnFini && bbs.score.away === espn!.scoreA && bbs.score.home === espn!.scoreB) {
-      const a = espn!.scoreA
-      const b = espn!.scoreB
+    // 1. ESPN dit « terminé »
+    if (espn?.fini) {
+      // 1a. Première fois qu'on le voit terminé : on note l'heure et on attend la confirmation
+      if (!m.ecart_depuis) {
+        resultats.push(`EN ATTENTE ${nom} : ESPN vient de dire terminé ${espn.scoreA}-${espn.scoreB}, confirmation dans 15 min`)
+        if (!simulation) await supabase.from('matchs').update({ ecart_depuis: new Date(maintenant).toISOString() }).eq('id', m.id)
+        continue
+      }
+      // 1b. Pas encore 15 minutes
+      const depuis = maintenant - new Date(m.ecart_depuis).getTime()
+      if (depuis < DELAI_CONFIRMATION - 60 * 1000) {
+        resultats.push(`EN ATTENTE ${nom} : ESPN terminé ${espn.scoreA}-${espn.scoreB} depuis ${Math.round(depuis / MINUTE)} min (confirmation à 15 min)`)
+        continue
+      }
+      // 1c. Confirmé : on valide avec le score actuel d'ESPN
+      const a = espn.scoreA
+      const b = espn.scoreB
       if (!simulation) {
         const { error: erreurMaj, count } = await supabase
           .from('matchs')
@@ -139,21 +120,13 @@ export async function validerResultats(supabase: SupabaseClient, simulation = fa
       continue
     }
 
-    // 2. Pas d'accord : on laisse en attente
-    const texteBbs = bbsFini ? `terminé ${bbs.score.away}-${bbs.score.home}` : bbs ? 'pas terminé' : 'pas de réponse pour ce match'
-    const texteEspn = espn ? `${espnFini ? 'terminé' : 'pas terminé'} ${espn.scoreA}-${espn.scoreB}` : 'pas de réponse pour ce match'
-    resultats.push(`EN ATTENTE ${nom} (Big Ball Sports : ${texteBbs} ; ESPN : ${texteEspn})`)
+    // 2. ESPN ne dit pas (ou plus) « terminé » : le compte à rebours repart de zéro
+    const texteEspn = espn ? `pas terminé (${espn.statut || 'statut inconnu'}) ${espn.scoreA}-${espn.scoreB}` : 'pas de réponse pour ce match'
+    resultats.push(`EN ATTENTE ${nom} (ESPN : ${texteEspn})`)
     if (simulation) continue
+    if (m.ecart_depuis) await supabase.from('matchs').update({ ecart_depuis: null }).eq('id', m.id)
 
-    const unDitFini = bbsFini || espnFini
-    if (unDitFini && !m.ecart_depuis) {
-      await supabase.from('matchs').update({ ecart_depuis: new Date(maintenant).toISOString() }).eq('id', m.id)
-      continue
-    }
-    const aSignaler =
-      (m.ecart_depuis && maintenant - new Date(m.ecart_depuis).getTime() >= DELAI_ALERTE - 60 * 1000) ||
-      maintenant - coup >= DELAI_MATCH_BLOQUE
-    if (!aSignaler || m.alerte_envoyee_le) continue
+    if (maintenant - coup < DELAI_MATCH_BLOQUE || m.alerte_envoyee_le) continue
 
     // On réserve l'alerte avant d'envoyer : jamais deux e-mails pour le même match
     const { data: reserve } = await supabase
@@ -165,7 +138,7 @@ export async function validerResultats(supabase: SupabaseClient, simulation = fa
     if (!reserve?.length) continue
     const envoye = await envoyerAlerte(
       `PEZ : score à vérifier ${nom}`,
-      messageAlerte(m, texteBbs, texteEspn, espn ? espn.scoreA : 'SCORE_A', espn ? espn.scoreB : 'SCORE_B')
+      messageAlerte(m, texteEspn, espn ? espn.scoreA : 'SCORE_A', espn ? espn.scoreB : 'SCORE_B')
     )
     if (!envoye) await supabase.from('matchs').update({ alerte_envoyee_le: null }).eq('id', m.id)
   }

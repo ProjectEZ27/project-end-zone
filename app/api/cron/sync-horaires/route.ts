@@ -1,10 +1,10 @@
-import { BigBallSportsClient } from '@bigballsdata/sdk'
 import { createClient } from '@supabase/supabase-js'
 import { createClient as clientConnecte } from '@/lib/supabase/server'
 import { ADMIN_ID } from '@/lib/admin'
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { Resend } from 'resend'
+import { lireEspn } from '@/lib/scoresEspn'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -13,7 +13,7 @@ export const maxDuration = 60
  * Vérification des horaires de coup d'envoi.
  *
  * La NFL décale parfois des matchs (« flex ») : cette tâche compare l'heure de chaque match dans la base
- * avec l'heure officielle donnée par Big Ball Sports, corrige la base si elle est fausse, puis envoie
+ * avec l'heure donnée par ESPN (source unique depuis le 20/12/2026), corrige la base si elle est fausse, puis envoie
  * un e-mail pour dire ce qui a été changé.
  *
  * Accès : CRON_SECRET ou RAPPELS_SECRET (tâche planifiée, en-tête Authorization) ou le compte admin connecté (test dans le navigateur).
@@ -23,17 +23,6 @@ export const maxDuration = 60
  *   ?jours=14       nombre de jours à regarder en avance (14 par défaut, 21 maximum ; ?jours=2 pour un contrôle léger)
  *   ?forcer=1       autorise plus de 8 corrections d'un coup (par défaut : rien n'est modifié, une alerte est envoyée)
  */
-
-const CORRESPONDANCE_EQUIPES: Record<string, string> = {
-  'Arizona Cardinals': 'ARI', 'Atlanta Falcons': 'ATL', 'Baltimore Ravens': 'BAL', 'Buffalo Bills': 'BUF',
-  'Carolina Panthers': 'CAR', 'Chicago Bears': 'CHI', 'Cincinnati Bengals': 'CIN', 'Cleveland Browns': 'CLE',
-  'Dallas Cowboys': 'DAL', 'Denver Broncos': 'DEN', 'Detroit Lions': 'DET', 'Green Bay Packers': 'GB',
-  'Houston Texans': 'HOU', 'Indianapolis Colts': 'IND', 'Jacksonville Jaguars': 'JAX', 'Kansas City Chiefs': 'KC',
-  'Los Angeles Rams': 'LA', 'Los Angeles Chargers': 'LAC', 'Las Vegas Raiders': 'LV', 'Miami Dolphins': 'MIA',
-  'Minnesota Vikings': 'MIN', 'New England Patriots': 'NE', 'New Orleans Saints': 'NO', 'New York Giants': 'NYG',
-  'New York Jets': 'NYJ', 'Philadelphia Eagles': 'PHI', 'Pittsburgh Steelers': 'PIT', 'Seattle Seahawks': 'SEA',
-  'San Francisco 49ers': 'SF', 'Tampa Bay Buccaneers': 'TB', 'Tennessee Titans': 'TEN', 'Washington Commanders': 'WAS',
-}
 
 const UNE_MINUTE = 60 * 1000
 const UNE_HEURE = 60 * UNE_MINUTE
@@ -48,7 +37,8 @@ const ALERTE_MAX_MS = 4 * UN_JOUR
 // Plus de 8 corrections d'un coup : on ne touche à rien et on prévient (sauf ?forcer=1)
 const CORRECTIONS_MAX = 8
 // Si la source indique qu'un match est reporté ou annulé, on ne corrige pas : on prévient seulement
-const STATUTS_A_SIGNALER = ['postponed', 'cancelled', 'canceled', 'suspended']
+// (ESPN écrit par exemple « status_postponed » : on cherche ces mots dans le statut)
+const STATUTS_A_SIGNALER = ['postpone', 'cancel', 'suspend', 'delay']
 
 type MatchApi = { a: string; b: string; kickoff: number; statut: string }
 type LigneMatch = { id: number | string; equipe_a: string; equipe_b: string; coup_envoi: string; statut: string }
@@ -134,50 +124,25 @@ export async function GET(request: Request) {
   const jours = Number.isFinite(joursDemandes) ? Math.min(Math.max(Math.round(joursDemandes), 1), 21) : 14
   const maintenant = Date.now()
 
-  // 1. Horaires officiels : un appel à Big Ball Sports par date, d'hier à dans « jours » jours
-  const dates: string[] = []
-  for (let i = -1; i <= jours; i++) {
-    const d = new Date(maintenant)
-    d.setUTCDate(d.getUTCDate() + i)
-    dates.push(d.toISOString().split('T')[0])
-  }
-
-  const bbs = new BigBallSportsClient(process.env.BBS_API_KEY!)
-  const apiMatchs: MatchApi[] = []
-  const vus = new Set<string>()
+  // 1. Horaires d'ESPN : un appel par journée, d'hier à dans « jours » jours (ESPN ne donne pas de période)
   const erreurs: string[] = []
-  let appelsReussis = 0
+  const listeEspn = await lireEspn(maintenant - UN_JOUR, maintenant + jours * UN_JOUR, erreurs)
 
-  for (const date of dates) {
-    try {
-      const reponse = await bbs.matches.list({ sport: 'american_football', league: 'nfl', date })
-      appelsReussis++
-      for (const m of reponse.data as any[]) {
-        const a = CORRESPONDANCE_EQUIPES[m.away?.name] ?? m.away?.short_name
-        const b = CORRESPONDANCE_EQUIPES[m.home?.name] ?? m.home?.short_name
-        const kickoff = new Date(m.kickoff_utc).getTime()
-        if (!a || !b || !Number.isFinite(kickoff)) continue
-        const cle = `${a}-${b}-${kickoff}`
-        if (vus.has(cle)) continue
-        vus.add(cle)
-        apiMatchs.push({ a, b, kickoff, statut: String(m.status ?? '') })
-      }
-    } catch (e: any) {
-      erreurs.push(`${date} : ${e?.message ?? 'erreur inconnue'}`)
-    }
-  }
-
-  // Si la source ne répond pas du tout, on le dit (sinon la vérification échouerait en silence)
-  if (appelsReussis === 0) {
+  // Si ESPN ne répond pas du tout, on le dit (sinon la vérification échouerait en silence)
+  if (!listeEspn) {
     let emailEnvoye = false
     if (!simulation) {
       emailEnvoye = await envoyerAlerte(
         'PEZ : vérification des horaires impossible',
-        `<p>La vérification automatique des horaires n’a pas pu interroger Big Ball Sports.</p><p>${echapper(erreurs.slice(0, 3).join(' | '))}</p><p>Les horaires de la base n’ont pas été touchés.</p>`
+        `<p>La vérification automatique des horaires n’a pas pu interroger ESPN.</p><p>${echapper(erreurs.slice(0, 3).join(' | '))}</p><p>Les horaires de la base n’ont pas été touchés.</p>`
       )
     }
     return NextResponse.json({ erreur: 'Source indisponible', erreurs, emailEnvoye }, { status: 502 })
   }
+  // Les matchs dont ESPN n'a pas encore fixé l'heure sont ignorés (heure provisoire)
+  const apiMatchs: MatchApi[] = listeEspn
+    .filter((m) => m.heureFiable)
+    .map((m) => ({ a: m.a, b: m.b, kickoff: m.coup, statut: m.statut }))
 
   // 2. Horaires de la base (matchs pas encore terminés, autour de la période regardée)
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -218,9 +183,9 @@ export async function GET(request: Request) {
 
     const nom = `${m.a}-${m.b}`
     const statutSource = m.statut.toLowerCase()
-    if (STATUTS_A_SIGNALER.includes(statutSource) || meilleur.ecart > CORRECTION_MAX_MS) {
+    if (STATUTS_A_SIGNALER.some((s) => statutSource.includes(s)) || meilleur.ecart > CORRECTION_MAX_MS) {
       aSignaler.push(
-        `${nom} : la base dit ${quand(meilleur.ancien)}, la source dit ${quand(m.kickoff)} (statut « ${statutSource || 'inconnu'} ») — pas corrigé automatiquement`
+        `${nom} : la base dit ${quand(meilleur.ancien)}, ESPN dit ${quand(m.kickoff)} (statut « ${statutSource || 'inconnu'} ») — pas corrigé automatiquement`
       )
       continue
     }
@@ -300,7 +265,7 @@ export async function GET(request: Request) {
     simulation,
     joursRegardes: jours,
     matchsSource: apiMatchs.length,
-    appelsReussis,
+    matchsLusChezEspn: listeEspn.length,
     corrections: aCorriger.map((c) => ({
       match: c.match,
       avant: quand(c.ancien),

@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { notifierTribunalATous } from '@/lib/tribunal'
+import { notifierBadgesAdmin } from '@/lib/palmaresNotifications'
 import { validerResultats } from '@/lib/validationResultats'
 import { lireEspn } from '@/lib/scoresEspn'
 import { createClient as clientConnecte } from '@/lib/supabase/server'
@@ -51,5 +52,12 @@ export async function GET(request: Request) {
   } catch (e) {
     console.error('[tribunal] notification échouée :', e)
   }
-  return NextResponse.json({ miseAJourTotal, tribunalNotifies, resultats })
+
+  // Badges débloqués : notification réservée à l'admin (test). Vérifié après chaque résultat validé,
+  // ou à la demande avec ?badges=1 (utile pour le tout premier passage).
+  let badgesNotifies = 0
+  if (miseAJourTotal > 0 || new URL(request.url).searchParams.get('badges') === '1') {
+    badgesNotifies = await notifierBadgesAdmin()
+  }
+  return NextResponse.json({ miseAJourTotal, tribunalNotifies, badgesNotifies, resultats })
 }

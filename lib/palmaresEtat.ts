@@ -14,16 +14,37 @@ const SEMAINES_PLAYOFFS = ['Wild Card', 'Divisionnaire', 'Finale de Conférence'
 
 type MatchRow = { id: number | string; semaine_id: number | string; equipe_a: string; equipe_b: string; coup_envoi: string; statut: string; equipe_gagnante: string | null }
 type SemaineRow = { id: number | string; saison_id: number | string; nom: string }
+type SaisonRow = { id: number | string; nom: string }
+
+// Familles d'équipes (badges Roi de la jungle et Volière)
+const FELINS = ['CIN', 'DET', 'JAX', 'CAR']
+const OISEAUX = ['BAL', 'SEA', 'PHI', 'ATL', 'ARI']
+
+// Date d'un match côté États-Unis (heure de la côte Est), au format AAAA-MM-JJ, et jour de la semaine
+const dateEst = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date(iso))
+const jourEst = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(new Date(iso))
+const ajouterJours = (jour: string, n: number) => new Date(Date.parse(jour + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10)
+// Thanksgiving : 4e jeudi de novembre
+function thanksgiving(annee: number) {
+  let jeudis = 0
+  for (let j = 1; j <= 30; j++) {
+    const d = new Date(Date.UTC(annee, 10, j, 12))
+    if (d.getUTCDay() === 4 && ++jeudis === 4) return d.toISOString().slice(0, 10)
+  }
+  return ''
+}
 type PronoRow = { match_id: number | string; equipe_choisie: string }
 
 export async function calculerEtatPalmares(supabase: SupabaseClient, userId: string): Promise<EtatPalmares> {
-  const [pronosR, matchsR, semainesR, liguesR, profilR] = await Promise.all([
+  const [pronosR, matchsR, semainesR, liguesR, profilR, saisonsR] = await Promise.all([
     supabase.from('pronostics').select('match_id, equipe_choisie').eq('utilisateur_id', userId),
     supabase.from('matchs').select('id, semaine_id, equipe_a, equipe_b, coup_envoi, statut, equipe_gagnante').limit(2000),
     supabase.from('semaines').select('id, saison_id, nom').limit(500),
     supabase.from('ligues').select('id').eq('commissaire_id', userId),
     supabase.from('profiles').select('pseudo, avatar_id, photo_chemin, equipe_favorite').eq('id', userId).maybeSingle(),
+    supabase.from('saisons').select('id, nom'),
   ])
+  const saisons = (saisonsR.data ?? []) as SaisonRow[]
   const pronos = (pronosR.data ?? []) as PronoRow[]
   const matchs = (matchsR.data ?? []) as MatchRow[]
   const semaines = (semainesR.data ?? []) as SemaineRow[]
@@ -103,6 +124,67 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
   // Saisons jouées
   const saisonsJouees = Array.from(parSaison.entries()).filter(([, ms]) => ms.some(m => choix.has(String(m.id)))).length
 
+  // ----- Badges de calendrier et de familles d'équipes -----
+  const saisonDe = (m: MatchRow) => String(semaineParId.get(String(m.semaine_id))?.saison_id ?? '?')
+  let halloween = 0
+  let noel = 0
+  parSemaine.forEach((ms, semId) => {
+    if (estPlayoffs(semId) || ms.length === 0) return
+    const debut = dateEst(new Date(Math.min(...ms.map(m => new Date(m.coup_envoi).getTime()))).toISOString())
+    const fenetre = [0, 1, 2, 3, 4, 5].map(n => ajouterJours(debut, n)) // du jeudi au mardi
+    const toutTermine = ms.every(m => m.statut === 'termine')
+    const reussie = toutTermine && ms.filter(estJuste).length / ms.length > 0.75
+    if (reussie && fenetre.some(j => j.endsWith('-10-31'))) halloween++
+    if (reussie && fenetre.some(j => j.endsWith('-12-25'))) noel++
+  })
+
+  let felins = 0
+  let oiseaux = 0
+  parSemaine.forEach((ms, semId) => {
+    if (estPlayoffs(semId)) return
+    const sansFaute = (famille: string[]) => {
+      const fam = ms.filter(m => famille.includes(m.equipe_a) || famille.includes(m.equipe_b))
+      return fam.length >= 3 && fam.every(m => m.statut === 'termine' && estJuste(m))
+    }
+    if (sansFaute(FELINS)) felins++
+    if (sansFaute(OISEAUX)) oiseaux++
+  })
+
+  let nbThanksgiving = 0
+  let nbBlackFriday = 0
+  let nbReveillon = 0
+  let nbSamediSoir = 0
+  matchs.forEach(m => {
+    if (!estJuste(m)) return
+    const jour = dateEst(m.coup_envoi)
+    const tg = thanksgiving(Number(jour.slice(0, 4)))
+    if (tg && jour === tg) nbThanksgiving++
+    if (tg && jour === ajouterJours(tg, 1)) nbBlackFriday++
+    if (jour.endsWith('-12-31') || jour.endsWith('-01-01')) nbReveillon++
+    if (jourEst(m.coup_envoi) === 'Sat') nbSamediSoir++
+  })
+
+  // Tour du monde : équipes « maîtrisées » (65 % de leurs matchs trouvés sur une saison, au moins 10 matchs terminés)
+  const maitrisees = new Set<string>()
+  const parSaisonEquipe = new Map<string, { vus: number; justes: number }>()
+  matchs.forEach(m => {
+    if (m.statut !== 'termine' || estPlayoffs(String(m.semaine_id))) return
+    ;[m.equipe_a, m.equipe_b].forEach(eq => {
+      const k = `${saisonDe(m)}|${eq}`
+      const c = parSaisonEquipe.get(k) ?? { vus: 0, justes: 0 }
+      c.vus++
+      if (estJuste(m)) c.justes++
+      parSaisonEquipe.set(k, c)
+    })
+  })
+  parSaisonEquipe.forEach((c, k) => {
+    if (c.vus >= 10 && c.justes / c.vus >= 0.65) maitrisees.add(k.split('|')[1])
+  })
+
+  // Pionnier : avoir joué la saison 2026
+  const idsSaisons2026 = new Set(saisons.filter(s => s.nom.startsWith('2026')).map(s => String(s.id)))
+  const pionnier = matchs.some(m => idsSaisons2026.has(saisonDe(m)) && choix.has(String(m.id)))
+
   const aPronos = pronos.length > 0
   const etat: EtatPalmares = {
     'Fiche joueur': { obtenu: !!(profil?.pseudo && (profil.avatar_id || profil.photo_chemin) && profil.equipe_favorite) },
@@ -123,6 +205,16 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
     'Expert': { compte: bonsTotal },
     'Clutch': { compte: bonsPlayoffs },
     'Derby': { compte: bonsDerby },
+    'Halloween': { obtenu: halloween > 0, compte: halloween },
+    'Noël': { obtenu: noel > 0, compte: noel },
+    'Thanksgiving': { obtenu: nbThanksgiving > 0, compte: nbThanksgiving },
+    'Black Friday': { obtenu: nbBlackFriday > 0, compte: nbBlackFriday },
+    'Réveillon': { obtenu: nbReveillon > 0, compte: nbReveillon },
+    'Samedi soir': { obtenu: nbSamediSoir > 0, compte: nbSamediSoir },
+    'Roi de la jungle': { compte: felins },
+    'Volière': { compte: oiseaux },
+    'Tour du monde': { compte: maitrisees.size },
+    'Pionnier': { obtenu: pionnier },
   }
   return etat
 }

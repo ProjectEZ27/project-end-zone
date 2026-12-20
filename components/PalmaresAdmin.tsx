@@ -21,7 +21,7 @@ function src(b: BadgePalmares, niveau: number) {
   return b.seuils ? `/palmares/${b.image}_${NIVEAUX[niveau]}.webp` : `/palmares/${b.image}.webp`
 }
 
-export default function PalmaresAdmin({ etat }: { etat: EtatPalmares }) {
+export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; pseudo?: string }) {
   const [mode, setMode] = useState<Mode>('reel')
   const [onglet, setOnglet] = useState(FAMILLES[0].id)
   const [choisi, setChoisi] = useState<BadgePalmares | null>(null)
@@ -34,7 +34,7 @@ export default function PalmaresAdmin({ etat }: { etat: EtatPalmares }) {
   return (
     <div>
       <div style={{ padding: '10px 12px', border: '1px dashed #e0b23a', borderRadius: 10, background: 'rgba(224,178,58,0.08)', color: '#e0b23a', fontSize: 12, lineHeight: 1.4 }}>
-        <strong>TEST · VISIBLE PAR TOI SEUL.</strong> Page de validation du rendu des badges.
+        <strong>TEST · VISIBLE PAR TOI SEUL.</strong> {pseudo ? `Palmarès de ${pseudo} : il n’en sait rien et n’est pas prévenu.` : 'Page de validation du rendu des badges.'}
       </div>
 
       <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
@@ -58,7 +58,7 @@ export default function PalmaresAdmin({ etat }: { etat: EtatPalmares }) {
       </div>
       <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 6, lineHeight: 1.4 }}>
         {mode === 'reel'
-          ? 'Ce que tu aurais aujourd’hui, d’après tes vrais pronostics. Les badges marqués « non calculé » ne peuvent pas encore être évalués : ils apparaissent grisés.'
+          ? `Ce que ${pseudo ?? 'tu'} ${pseudo ? 'aurait' : 'aurais'} aujourd’hui, d’après ${pseudo ? 'ses' : 'tes'} vrais pronostics. Les badges marqués « non calculé » ne peuvent pas encore être évalués : ils apparaissent grisés.`
           : 'Tous les badges en couleur, secrets révélés, pour juger le visuel.'}
       </div>
 

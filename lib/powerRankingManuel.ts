@@ -1,7 +1,7 @@
-// Mis à jour le 15/12/2026
+// Mis à jour le 22/12/2026
 export const CLASSEMENT_MANUEL: string[] = [
-  'SF', 'BUF', 'CHI', 'MIN', 'DET', 'JAX', 'DEN', 'SEA',
-  'CLE', 'CIN', 'KC', 'PIT', 'NYG', 'CAR', 'NE', 'GB',
-  'TB', 'WAS', 'LA', 'HOU', 'NYJ', 'IND', 'LV', 'TEN',
-  'LAC', 'NO', 'DAL', 'ARI', 'BAL', 'MIA', 'ATL', 'PHI',
+  'SF', 'BUF', 'CHI', 'DET', 'MIN', 'JAX', 'DEN', 'SEA',
+  'CAR', 'NYG', 'GB', 'CLE', 'NE', 'CIN', 'KC', 'LA',
+  'LV', 'NYJ', 'PIT', 'WAS', 'TEN', 'NO', 'IND', 'TB',
+  'HOU', 'DAL', 'ATL', 'PHI', 'BAL', 'LAC', 'MIA', 'ARI',
 ]

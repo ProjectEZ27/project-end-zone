@@ -136,26 +136,6 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
   const estSemaineDivisionnaire = semaine.nom?.toLowerCase().trim() === 'divisionnaire'
   const estSemaineFinaleConference = semaine.nom?.toLowerCase().trim() === 'finale de conférence'
 
-  const infosPlaceholderPlayoffs: Record<string, { titre: string; texte: string }> = {
-    'wild card': {
-      titre: 'Format Wild Card',
-      texte: "Les équipes classées 2e à 7e de chaque conférence (AFC et NFC) s'affrontent. Le 1er de chaque conférence est exempté ce tour-ci et attend directement le tour Divisionnaire.",
-    },
-    'divisionnaire': {
-      titre: 'Format Divisionnaire',
-      texte: "Le 1er de chaque conférence affronte le vainqueur du Wild Card le moins bien classé. Les deux autres vainqueurs du Wild Card s'affrontent entre eux.",
-    },
-    'finale de conférence': {
-      titre: 'Format Finale de Conférence',
-      texte: "Les 2 équipes restantes de l'AFC s'affrontent pour désigner le champion AFC, et pareil côté NFC pour désigner le champion NFC.",
-    },
-    'super bowl': {
-      titre: 'Format Super Bowl',
-      texte: "Le champion AFC affronte le champion NFC pour le titre de champion NFL.",
-    },
-  }
-
-
   // Matchs de la semaine, mes pronostics de la semaine (lus directement par la semaine), saison, matchs joués, spéciaux : en même temps
   const [matchsResult, mesPronosticsResult, saisonResult, matchsJoues, pronosSpeciauxResult] = await Promise.all([
     supabase.from('matchs').select('*').eq('semaine_id', semaine.id).order('coup_envoi', { ascending: true }),
@@ -329,8 +309,7 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
       />
       <DirectRafraichisseur actif={directActif} />
       <ResultatsRafraichisseur actif={resultatsAttendus} />
-      {/* Pour le moment réservé à l’administrateur (demande du 24/12) */}
-      {user.id === ADMIN_ID && estTourPlayoffs(semaine.nom) && <BoutonTableauPlayoffs />}
+      {estTourPlayoffs(semaine.nom) && <BoutonTableauPlayoffs />}
       <h1 style={{ margin: '0 0 8px' }}>🏈 {semaine.nom}</h1>
       {matchsNuls.length > 0 && (
         <p style={{ fontSize: 12, color: '#f0c869', margin: '4px 0 0' }}>
@@ -426,33 +405,14 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      {/* Administrateur seul pour le moment (24/12) : matchs préparés sans équipes à la place de l'encadré */}
-      {estSemainePlayoffsVide && user.id === ADMIN_ID && <MatchsPlayoffsVides nomSemaine={semaine.nom} />}
-
-      {estSemainePlayoffsVide && user.id !== ADMIN_ID && (
-        <div
-          style={{
-            border: '1px solid rgba(200,53,46,0.35)',
-            borderRadius: 10,
-            padding: 20,
-            marginTop: 20,
-            marginBottom: 12,
-            textAlign: 'center',
-            background: 'linear-gradient(135deg, rgba(200,53,46,0.15), rgba(200,53,46,0.05))',
-          }}
-        >
-          <div style={{ fontSize: 22 }}>🏈</div>
-          <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 8 }}>
-            Matchs à venir
-          </div>
-          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 8 }}>
-            {infosPlaceholderPlayoffs[semaine.nom?.toLowerCase().trim() ?? '']?.titre}
-          </div>
-          <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', lineHeight: 1.5, margin: 0 }}>
-            {infosPlaceholderPlayoffs[semaine.nom?.toLowerCase().trim() ?? '']?.texte}
-          </p>
-        </div>
+      {estSemaineWildCard && (
+        <p style={{ margin: '16px 0 0', padding: '10px 14px', borderRadius: 10, border: '1px solid #6b5a22', background: 'rgba(200,155,61,0.12)', color: '#f0c040', fontSize: 13, fontWeight: 600, lineHeight: 1.5 }}>
+          Les 1ers de l’AFC et de la NFC sont exemptés du premier tour.
+        </p>
       )}
+
+      {/* Matchs préparés sans équipes, tant que les affiches ne sont pas connues */}
+      {estSemainePlayoffsVide && <MatchsPlayoffsVides nomSemaine={semaine.nom} />}
 
       <div>
         {estSemainePlayoffsVide ? null : semaineOuverte ? (

@@ -2,7 +2,6 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { TbArrowLeft } from 'react-icons/tb'
 import { createClient } from '@/lib/supabase/server'
-import { ADMIN_ID } from '@/lib/admin'
 import TableauPlayoffs, { type MatchTableau } from '@/components/TableauPlayoffs'
 import { lireTetesDeSerie } from '@/lib/playoffs'
 import { estTourPlayoffs } from '@/lib/semaineOuverture'
@@ -11,8 +10,6 @@ export default async function Tableau() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  // Pour le moment réservé à l’administrateur (demande du 24/12) : retirer cette ligne et la condition du bouton pour l’ouvrir à tous
-  if (user.id !== ADMIN_ID) redirect('/pronostics')
 
   const { data: saison } = await supabase.from('saisons').select('id').eq('statut', 'en_cours').single()
   const { data: semaines } = await supabase.from('semaines').select('id, nom').eq('saison_id', saison?.id ?? 0)

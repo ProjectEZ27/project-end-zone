@@ -107,8 +107,11 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
               let pastille = ''
               if (reel && niv > 0) {
                 if (b.seuils) pastille = NOMS_NIVEAUX[niv - 1]
+                else if (e?.texte) pastille = e.texte
                 else if (e?.compte && e.compte > 0 && b.nom !== 'Finale') pastille = `× ${e.compte}`
                 else if (e?.compte && b.nom === 'Finale') pastille = `× ${e.compte}`
+              } else if (reel && e?.texte && !cache) {
+                pastille = e.texte
               } else if (reel && b.seuils && calcule(b)) {
                 pastille = `${e?.compte ?? 0}/${b.seuils[0]}`
               } else if (reel && !calcule(b)) {
@@ -195,8 +198,16 @@ function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat:
                     ? `Niveau ${NOMS_NIVEAUX[niv - 1]} obtenu · ${compte} au compteur`
                     : `Pas encore obtenu · ${compte} au compteur`
                   : niv > 0
-                    ? 'Obtenu' + (e?.compte ? ` · ${e.compte}` : '')
+                    ? 'Obtenu' + (e?.details ? (e.details.length > 1 ? ` · ${e.details.length} fois` : '') : e?.compte ? ` · ${e.compte}` : '')
                     : 'Pas encore obtenu'}
+            </div>
+          )}
+          {/* Badges de fin de saison : une pastille par saison réussie */}
+          {reel && !!e?.details?.length && (
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap', marginTop: 10 }}>
+              {e.details.map(d => (
+                <span key={d} style={{ border: '1px solid #2ea866', color: '#2ea866', borderRadius: 20, padding: '5px 14px', fontWeight: 700, fontSize: 13 }}>{d}</span>
+              ))}
             </div>
           )}
           {reel && b.seuils && calcule && prochain !== undefined && (

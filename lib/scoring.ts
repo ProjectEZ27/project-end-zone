@@ -44,13 +44,20 @@ export async function calculerClassementSaison(
   const matchIds = matchs.map((m) => m.id)
 
   // 3. Tous les pronostics sur ces matchs
-  const { data: pronostics } = await supabase
-    .from('pronostics')
-    .select('*')
-    .in('match_id', matchIds)
-    .range(0, 9999)
+  // Lecture page par page : la base ne renvoie qu'un nombre limité de lignes à la fois
+  const pronostics: any[] = []
+  for (let de = 0; ; de += 1000) {
+    const { data } = await supabase
+      .from('pronostics')
+      .select('*')
+      .in('match_id', matchIds)
+      .order('id')
+      .range(de, de + 999)
+    pronostics.push(...(data ?? []))
+    if (!data || data.length < 1000) break
+  }
 
-  if (!pronostics || pronostics.length === 0) return []
+  if (pronostics.length === 0) return []
 
   // 4. Tous les pseudos concernés
   const userIds = [...new Set(pronostics.map((p) => p.utilisateur_id))]

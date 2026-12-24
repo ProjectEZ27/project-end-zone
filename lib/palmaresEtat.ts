@@ -1,8 +1,9 @@
 // Calcul de l'état réel des badges pour un joueur (aperçu admin).
 // Seuls les badges calculables avec les données actuelles sont renseignés ; les autres restent « non calculés ».
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { badgesDeSaison } from '@/lib/palmaresSaison'
 
-export type EtatBadge = { compte?: number; obtenu?: boolean }
+export type EtatBadge = { compte?: number; obtenu?: boolean; texte?: string; details?: string[] }
 export type EtatPalmares = Record<string, EtatBadge>
 
 const DIVISIONS: string[][] = [
@@ -371,5 +372,7 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
     'Lève-tôt': { obtenu: leveTot > 0, compte: leveTot },
     'Globe-trotter': { obtenu: globeTrotter > 0, compte: globeTrotter },
   }
+  // Badges de fin de saison (voir lib/palmaresSaison.ts)
+  Object.assign(etat, await badgesDeSaison(supabase, userId))
   return etat
 }

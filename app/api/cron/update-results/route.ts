@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { notifierTribunalATous } from '@/lib/tribunal'
 import { notifierBadgesAdmin } from '@/lib/palmaresNotifications'
+import { cloturerSaisons } from '@/lib/palmaresSaison'
 import { validerResultats } from '@/lib/validationResultats'
 import { preparerPlayoffs } from '@/lib/playoffs'
 import { lireEspn } from '@/lib/scoresEspn'
@@ -70,6 +71,13 @@ export async function GET(request: Request) {
 
   // Badges débloqués : notification réservée à l'admin (test). Vérifié à chaque passage (toutes les 10 minutes),
   // pour ne pas attendre un résultat de match (Fiche joueur, Esprit d'équipe, Premier pronostic…).
+  // Fin de saison : fige les titres et lit le MVP officiel (ne fait rien avant le Super Bowl)
+  let clotures: string[] = []
+  try {
+    clotures = await cloturerSaisons()
+  } catch (e) {
+    console.error('[badges] clôture de saison échouée :', e)
+  }
   const badgesNotifies = await notifierBadgesAdmin()
-  return NextResponse.json({ miseAJourTotal, playoffs, tribunalNotifies, badgesNotifies, resultats })
+  return NextResponse.json({ miseAJourTotal, playoffs, tribunalNotifies, clotures, badgesNotifies, resultats })
 }

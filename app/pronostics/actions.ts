@@ -119,6 +119,10 @@ export async function submitSpecialPick(formData: FormData) {
 
   // Sécurité : après la date limite, le serveur refuse (même si la page est restée ouverte)
   const limite = await dateLimiteSpecial(supabase, saison_id, type)
+  // Avant playoffs : fermé tant que les matchs du Wild Card ne sont pas créés
+  if (type === 'super_bowl_avant_playoffs' && !limite) {
+    return
+  }
   if (limite && new Date() >= new Date(limite)) {
     return
   }

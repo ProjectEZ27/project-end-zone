@@ -95,7 +95,8 @@ export async function GET(request: NextRequest) {
   if (premier <= maintenant) {
     return NextResponse.json({ message: 'La semaine a déjà commencé : pas de rappel.' })
   }
-  if (!estSemaineOuverte(premierStr)) {
+  const { data: semaine } = await supabase.from('semaines').select('nom').eq('id', semaineId).maybeSingle()
+  if (!estSemaineOuverte(premierStr, semaine?.nom)) {
     return NextResponse.json({ message: 'Les pronostics de la semaine ne sont pas encore ouverts.' })
   }
 
@@ -111,7 +112,6 @@ export async function GET(request: NextRequest) {
     })
   }
 
-  const { data: semaine } = await supabase.from('semaines').select('nom').eq('id', semaineId).maybeSingle()
   const nomSemaine = semaine?.nom ?? 'La semaine'
 
   // 3. Joueurs, préférences, pronostics déjà faits, rappels déjà envoyés

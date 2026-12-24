@@ -1,0 +1,13 @@
+.conf { border-radius: 8px; padding: 5px; margin: 8px 0; font-size: 14px; font-weight: 700; letter-spacing: 1px; }
+.titre { font-size: 12px; color: #9fb0c9; margin: 12px 0 5px; }
+.rang { display: flex; justify-content: center; gap: 6px; }
+.match { width: calc((100% - 12px) / 3); background: #131d33; border: 1px solid #2a3654; border-radius: 10px; padding: 3px; }
+.equipe { display: flex; align-items: center; gap: 5px; height: 34px; margin: 2px 0; padding: 0 5px; border-radius: 7px;
+  border: 2px solid transparent; border-left-width: 5px; font-size: 15px; font-weight: 800; }
+.vide { justify-content: center; background: #1b2640; color: #9fb0c9; font-size: 11px; font-weight: 500; }
+.num { font-size: 11px; font-weight: 500; min-width: 9px; }
+.score { margin-left: auto; font-size: 12px; }
+.gagne { border-color: #5ee08a !important; }
+.perdu { opacity: 0.45; }
+.date { font-size: 10px; color: #9fb0c9; padding-top: 2px; }
+.finale { width: 62%; margin: 14px auto; border: 2px solid #c89b3d; border-radius: 14px; background: #201c12; padding: 8px; }

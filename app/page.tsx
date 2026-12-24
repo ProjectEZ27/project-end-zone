@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { semaineSansProchainMatch } from '@/lib/semaineSuivante'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import AuthRecoveryListener from './AuthRecoveryListener'
@@ -173,13 +174,12 @@ export default async function Home({
     if (prochain.error) return bandeauMasque
     // La dernière semaine (Super Bowl) n'est prise que si la base confirme qu'il ne reste aucun match
     const prochainMatchGlobal = prochain.data
-    const semaine = await lireAvecReessai('semaine', () =>
-      prochainMatchGlobal
-        ? supabase.from('semaines').select('id, nom').eq('id', prochainMatchGlobal.semaine_id).single()
-        : supabase.from('semaines').select('id, nom').order('id', { ascending: false }).limit(1).single(),
-      suivi
-    )
-    const semaineActuelle = semaine.data as { id: number; nom: string } | null
+    const semaineActuelle: { id: number; nom: string } | null = prochainMatchGlobal
+      ? (await lireAvecReessai('semaine', () =>
+          supabase.from('semaines').select('id, nom').eq('id', prochainMatchGlobal.semaine_id).single(),
+          suivi
+        )).data
+      : await semaineSansProchainMatch(supabase)
     if (!semaineActuelle) return bandeauMasque
     // Une seule lecture des matchs de la semaine : nombre, identifiants et prochain coup d'envoi
     const matchs = await lireAvecReessai('matchs de la semaine', () =>

@@ -1,3 +1,4 @@
+import { semaineSansProchainMatch } from '@/lib/semaineSuivante'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -63,8 +64,7 @@ export default async function PublicProfile({ params }: { params: Promise<{ id: 
     const { data } = await supabase.from('semaines').select('id, nom').eq('id', prochainMatchData.semaine_id).single()
     semaineActuelleData = data
   } else {
-    const { data } = await supabase.from('semaines').select('id, nom').order('id', { ascending: false }).limit(1).single()
-    semaineActuelleData = data
+    semaineActuelleData = await semaineSansProchainMatch(supabase)
   }
 
   let totalPronostics = 0

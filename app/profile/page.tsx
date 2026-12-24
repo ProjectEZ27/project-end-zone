@@ -1,3 +1,4 @@
+import { semaineSansProchainMatch } from '@/lib/semaineSuivante'
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import LienPreferences from '@/components/LienPreferences'
@@ -49,8 +50,7 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
     const { data } = await supabase.from('semaines').select('id, nom').eq('id', prochainMatchData.semaine_id).single()
     semaineActuelleData = data
   } else {
-    const { data } = await supabase.from('semaines').select('id, nom').order('id', { ascending: false }).limit(1).single()
-    semaineActuelleData = data
+    semaineActuelleData = await semaineSansProchainMatch(supabase)
   }
 
   // ÉTAPE 2 : trois chaînes indépendantes entre elles, chacune en parallèle des autres

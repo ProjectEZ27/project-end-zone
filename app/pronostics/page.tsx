@@ -22,8 +22,12 @@ import { choisirInfos, lirePhotos, enregistrerPhotos, signatureInfos, type Infos
 import { stadeDuMatch, type InfosStade, type PrevisionMeteo } from '@/lib/stades'
 import { lirePrevision } from '@/lib/meteo'
 import { ADMIN_ID } from '@/lib/admin'
+import { lireQualifies } from '@/lib/playoffs'
+import { semaineSansProchainMatch } from '@/lib/semaineSuivante'
 import { pointsDepuisCotes, calculerRecapPoints } from '@/lib/pointsCotes'
 import RecapPointsTest from '@/components/RecapPointsTest'
+import BoutonTableauPlayoffs from '@/components/BoutonTableauPlayoffs'
+import { estTourPlayoffs } from '@/lib/semaineOuverture'
 
 export default async function Pronostics({ searchParams }: { searchParams: Promise<{ semaine?: string }> }) {
   const { semaine: semaineParam } = await searchParams
@@ -48,8 +52,7 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
       const { data } = await supabase.from('semaines').select('*').eq('id', prochainMatch.semaine_id).single()
       return data
     }
-    const { data } = await supabase.from('semaines').select('*').order('id', { ascending: false }).limit(1).single()
-    return data
+    return semaineSansProchainMatch(supabase)
   }
 
   // La saison et ce qui n'en dépend que (matchs déjà joués, pronostics spéciaux) partent tout de suite
@@ -201,6 +204,10 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
     ? calculerRecapPoints(matchs ?? [], mesPronostics, pointsParMatch, idsMatchsNuls)
     : null
 
+  // Super Bowl « avant playoffs » : ouvert seulement quand les matchs du Wild Card existent, avec les 14 qualifiés
+  const wildCardPrete = estSemaineWildCard && (matchs ?? []).length > 0
+  const qualifies = wildCardPrete ? await lireQualifies() : null
+
   // Score du joueur sur une semaine terminée (rien tant que la semaine n'est pas finie)
   const semaineTerminee = (matchs ?? []).length > 0 && (matchs ?? []).every((m) => m.statut === 'termine')
   let scoreSemaineTexte: string | null = null
@@ -231,7 +238,7 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
   const premierMatch = matchs && matchs.length > 0 ? matchs[0] : null
   const semaineOuverte = estPremiereSemaine
     ? true
-    : (premierMatch ? estSemaineOuverte(premierMatch.coup_envoi) : true)
+    : (premierMatch ? estSemaineOuverte(premierMatch.coup_envoi, semaine.nom) : true)
   const dateOuverture = premierMatch ? calculerDateOuverture(premierMatch.coup_envoi) : null
 
   const formatDateOuverture = (date: Date) => {
@@ -321,6 +328,8 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
       />
       <DirectRafraichisseur actif={directActif} />
       <ResultatsRafraichisseur actif={resultatsAttendus} />
+      {/* Pour le moment réservé à l’administrateur (demande du 24/12) */}
+      {user.id === ADMIN_ID && estTourPlayoffs(semaine.nom) && <BoutonTableauPlayoffs />}
       <h1 style={{ margin: '0 0 8px' }}>🏈 {semaine.nom}</h1>
       {matchsNuls.length > 0 && (
         <p style={{ fontSize: 12, color: '#f0c869', margin: '4px 0 0' }}>
@@ -383,7 +392,12 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
       )}
 
       {estSemaineWildCard && saison && (
-        <SpecialPicksAvantPlayoffs saisonId={saison.id} mesPronosSpeciaux={mesPronosSpeciaux} />
+        <SpecialPicksAvantPlayoffs
+          saisonId={saison.id}
+          mesPronosSpeciaux={mesPronosSpeciaux}
+          ouvert={wildCardPrete}
+          equipes={qualifies}
+        />
       )}
 
       {estSemaineSuperBowl && saison && (

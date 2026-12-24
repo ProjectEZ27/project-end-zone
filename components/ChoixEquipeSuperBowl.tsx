@@ -20,10 +20,12 @@ export default function ChoixEquipeSuperBowl({
   saisonId,
   type,
   choixActuel,
+  equipes,
 }: {
   saisonId: string
   type: 'super_bowl_preseason' | 'super_bowl_avant_playoffs'
   choixActuel?: string
+  equipes?: string[] | null // liste réduite (les qualifiés) ; sinon les 32
 }) {
   const [choisie, setChoisie] = useState<string | null>(
     choixActuel && EQUIPES_NFL.includes(choixActuel) ? choixActuel : null
@@ -38,7 +40,7 @@ export default function ChoixEquipeSuperBowl({
       <input type="hidden" name="choix" value={choisie ?? ''} />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
-        {EQUIPES_NFL.map((code) => {
+        {(equipes ?? EQUIPES_NFL).map((code) => {
           const { primary, secondary } = getCouleurEquipe(code)
           const claire = estCouleurClaire(primary)
           const active = choisie === code

@@ -92,7 +92,17 @@ export function SpecialPicksPreseason({ saisonId, mesPronosSpeciaux }: { saisonI
   )
 }
 
-export function SpecialPicksAvantPlayoffs({ saisonId, mesPronosSpeciaux }: { saisonId: string; mesPronosSpeciaux: SpecialPick[] }) {
+export function SpecialPicksAvantPlayoffs({
+  saisonId,
+  mesPronosSpeciaux,
+  ouvert,
+  equipes,
+}: {
+  saisonId: string
+  mesPronosSpeciaux: SpecialPick[]
+  ouvert: boolean
+  equipes: string[] | null
+}) {
   const trouve = (type: string) => mesPronosSpeciaux?.find((p) => p.type === type)
   const avantPlayoffs = trouve('super_bowl_avant_playoffs')
   const superBowlPreseason = trouve('super_bowl_preseason')
@@ -125,7 +135,18 @@ export function SpecialPicksAvantPlayoffs({ saisonId, mesPronosSpeciaux }: { sai
         {avantPlayoffs && (
           <p style={{ fontSize: 13 }}><strong>Ton choix actuel : {avantPlayoffs.choix}</strong></p>
         )}
-        <ChoixEquipeSuperBowl saisonId={saisonId} type="super_bowl_avant_playoffs" choixActuel={avantPlayoffs?.choix} />
+        {ouvert ? (
+          <ChoixEquipeSuperBowl
+            saisonId={saisonId}
+            type="super_bowl_avant_playoffs"
+            choixActuel={avantPlayoffs?.choix}
+            equipes={equipes}
+          />
+        ) : (
+          <p style={{ fontSize: 13, color: '#9fb0c9', margin: '10px 0 0' }}>
+            🔒 Ouvre en même temps que les matchs du Wild Card, avec les 14 équipes qualifiées.
+          </p>
+        )}
       </div>
     </div>
   )

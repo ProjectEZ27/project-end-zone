@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { notifierTribunalATous } from '@/lib/tribunal'
 import { notifierBadgesAdmin } from '@/lib/palmaresNotifications'
 import { validerResultats } from '@/lib/validationResultats'
+import { preparerPlayoffs } from '@/lib/playoffs'
 import { lireEspn } from '@/lib/scoresEspn'
 import { createClient as clientConnecte } from '@/lib/supabase/server'
 import { ADMIN_ID } from '@/lib/admin'
@@ -30,11 +31,25 @@ export async function GET(request: Request) {
   if (new URL(request.url).searchParams.get('simulation') === '1') {
     const bilan = await validerResultats(supabase, true)
     const espn = await lireEspn(Date.now() - 8 * 86400000, Date.now())
-    return NextResponse.json({ simulation: true, matchsLusChezEspn: espn?.length ?? 'ESPN inaccessible', ...bilan })
+    const playoffs = await preparerPlayoffs(supabase, true)
+    return NextResponse.json({ playoffs, simulation: true, matchsLusChezEspn: espn?.length ?? 'ESPN inaccessible', ...bilan })
   }
 
   // 1. Scores finaux : validés seulement si les deux sources sont d'accord
   const { miseAJourTotal, resultats } = await validerResultats(supabase)
+
+  // Playoffs : le tour suivant est créé (et donc pronosticable) dès que le précédent est terminé
+  let playoffs = ''
+  try {
+    playoffs = await preparerPlayoffs(supabase)
+    if (playoffs.includes(' créée : ')) {
+      revalidatePath('/pronostics')
+      revalidatePath('/')
+    }
+  } catch (e: any) {
+    console.error('[playoffs] préparation échouée :', e)
+    playoffs = `Erreur : ${e?.message ?? e}`
+  }
 
   // Les scores en direct viennent d'ESPN (/api/direct) : plus de demande à Big Ball Sports pour ça
 
@@ -59,5 +74,5 @@ export async function GET(request: Request) {
   if (miseAJourTotal > 0 || new URL(request.url).searchParams.get('badges') === '1') {
     badgesNotifies = await notifierBadgesAdmin()
   }
-  return NextResponse.json({ miseAJourTotal, tribunalNotifies, badgesNotifies, resultats })
+  return NextResponse.json({ miseAJourTotal, playoffs, tribunalNotifies, badgesNotifies, resultats })
 }

@@ -32,7 +32,8 @@ function lireEvenements(reponses: any[]): MatchEspn[] {
       const coup = new Date(ev.date).getTime()
       const a = versCodeBase(away.team?.abbreviation)
       const b = versCodeBase(home.team?.abbreviation)
-      if (!a || !b || !Number.isFinite(coup)) continue
+      // « TBD » = équipes de playoffs pas encore connues
+      if (!a || !b || a === 'TBD' || b === 'TBD' || !Number.isFinite(coup)) continue
       // Un même match peut apparaître dans deux journées demandées : on ne le garde qu'une fois
       const cle = `${a}-${b}-${coup}`
       if (vus.has(cle)) continue

@@ -4,7 +4,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { TbArrowLeft } from 'react-icons/tb'
  
 // Pages principales (barre du bas) et connexion : pas de bouton retour
-const SANS_RETOUR = ['/', '/pronostics', '/leagues', '/classement', '/profile', '/regles', '/login']
+const SANS_RETOUR = ['/', '/pronostics', '/pronostics/tableau', '/leagues', '/classement', '/profile', '/regles', '/login']
  
 export default function BoutonRetour() {
   const router = useRouter()

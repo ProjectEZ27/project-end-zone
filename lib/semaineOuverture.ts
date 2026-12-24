@@ -1,3 +1,7 @@
+export const TOURS_PLAYOFFS = ['wild card', 'divisionnaire', 'finale de conférence', 'super bowl']
+
+export const estTourPlayoffs = (nom?: string | null) => TOURS_PLAYOFFS.includes(nom?.toLowerCase().trim() ?? '')
+
 /**
  * Calcule la date d'ouverture des pronostics d'une semaine :
  * le mardi qui précède le premier coup d'envoi de la semaine.
@@ -14,6 +18,8 @@ export function calculerDateOuverture(premierCoupEnvoi: string): Date {
   return ouverture
 }
 
-export function estSemaineOuverte(premierCoupEnvoi: string): boolean {
+export function estSemaineOuverte(premierCoupEnvoi: string, nomSemaine?: string | null): boolean {
+  // Playoffs : les matchs sont créés quand le tour précédent est fini, ils sont donc ouverts tout de suite
+  if (estTourPlayoffs(nomSemaine)) return true
   return Date.now() >= calculerDateOuverture(premierCoupEnvoi).getTime()
 }

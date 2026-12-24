@@ -27,6 +27,7 @@ import { semaineSansProchainMatch } from '@/lib/semaineSuivante'
 import { pointsDepuisCotes, calculerRecapPoints } from '@/lib/pointsCotes'
 import RecapPointsTest from '@/components/RecapPointsTest'
 import BoutonTableauPlayoffs from '@/components/BoutonTableauPlayoffs'
+import MatchsPlayoffsVides from '@/components/MatchsPlayoffsVides'
 import { estTourPlayoffs } from '@/lib/semaineOuverture'
 
 export default async function Pronostics({ searchParams }: { searchParams: Promise<{ semaine?: string }> }) {
@@ -425,7 +426,10 @@ export default async function Pronostics({ searchParams }: { searchParams: Promi
         </div>
       )}
 
-      {estSemainePlayoffsVide && (
+      {/* Administrateur seul pour le moment (24/12) : matchs préparés sans équipes à la place de l'encadré */}
+      {estSemainePlayoffsVide && user.id === ADMIN_ID && <MatchsPlayoffsVides nomSemaine={semaine.nom} />}
+
+      {estSemainePlayoffsVide && user.id !== ADMIN_ID && (
         <div
           style={{
             border: '1px solid rgba(200,53,46,0.35)',

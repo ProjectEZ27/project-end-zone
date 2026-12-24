@@ -31,19 +31,24 @@ export function comparerMvp(saisi: string, officiel: string): Verdict {
   // Le nom d'un autre joueur de la liste, écrit exactement : c'est un autre joueur
   if (connus.some(c => c.join('') === sj)) return 'non'
 
+  // Nom et prénom inversés (« Mahomes Patrick »)
+  if ([...s].sort().join(' ') === [...o].sort().join(' ')) return 'oui'
+
   const nomO = o[o.length - 1]
   const nomS = s[s.length - 1]
   const unique = !connus.some(c => c[c.length - 1] === nomO && c.join('') !== oj)
 
-  // Nom de famille seul (« Mahomes », « Mahommes »)
+  // Un seul mot : le nom de famille exact suffit, le prénom seul ne compte pas
   if (s.length === 1) {
-    if (ecart(sj, nomO) <= (nomO.length >= 5 ? 1 : 0)) return unique ? 'oui' : 'douteux'
-    return ecart(sj, nomO) <= 2 || ecart(sj, o[0]) <= 1 ? 'douteux' : 'non'
+    if (sj === nomO) return unique ? 'oui' : 'douteux'
+    if (sj === o[0]) return 'non'
+    return ecart(sj, nomO) <= 2 ? 'douteux' : 'non' // nom de famille mal écrit : en attente
   }
-  // Prénom raccourci et nom exact (« Matt Stafford », « Pat Mahomes »)
-  if (nomS === nomO && unique && s[0].length >= 3 && o[0].startsWith(s[0])) return 'oui'
-  // Prénom et nom : une ou deux fautes (« Patrick Mahommes », « Patrik Mahomes »)
-  const prenomProche = ecart(s[0], o[0]) <= 2 || (s[0].length === 1 && o[0].startsWith(s[0]))
-  if (prenomProche && ecart(nomS, nomO) <= 2 && (ecart(sj, oj) <= 2 || s[0].length === 1)) return 'oui'
+  // Nom de famille exact : accepté si le prénom correspond (petite faute, initiale ou surnom court)
+  if (nomS === nomO) {
+    const prenomOk = ecart(s[0], o[0]) <= 2 || (s[0].length === 1 && o[0].startsWith(s[0])) || (s[0].length >= 3 && o[0].startsWith(s[0]))
+    return prenomOk ? 'oui' : 'douteux'
+  }
+  // Nom de famille mal écrit : toujours en attente de ta décision
   return ecart(nomS, nomO) <= 2 || ecart(sj, oj) <= 4 ? 'douteux' : 'non'
 }

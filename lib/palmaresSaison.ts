@@ -243,7 +243,7 @@ async function noterMvp(s: SupabaseClient, saisonId: number, annee: string) {
     if (error) throw new Error(error.message)
   }
   const doute = douteux.length
-    ? `<p><b>À vérifier</b> (nom trop différent pour décider) : ${douteux.map(echapper).join(', ')}.</p><p>Dans Supabase : Table Editor &gt; pronostics_speciaux, filtre resultat = a_verifier, puis écris « gagne » ou « perdu ».</p>`
+    ? `<p><b>En attente de ta décision</b> : ${douteux.map(echapper).join(', ')}.</p><p>Pour répondre :</p><ol><li>Ouvre Supabase, puis <b>Table Editor</b>.</li><li>Clique sur la table <b>pronostics_speciaux</b>.</li><li>Cherche les lignes où la colonne <b>resultat</b> vaut <b>a_verifier</b> (bouton Filter).</li><li>Double-clique sur la case, écris <b>gagne</b> ou <b>perdu</b> (sans accent), puis enregistre.</li></ol>`
     : '<p>Tous les noms saisis ont été reconnus.</p>'
   await prevenir(`PEZ : MVP ${annee} = ${officiel}`, `<p>MVP officiel lu chez ESPN : <b>${echapper(officiel)}</b>.</p>${doute}`)
   return officiel

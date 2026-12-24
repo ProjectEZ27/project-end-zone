@@ -533,7 +533,7 @@ export const BADGES: BadgePalmares[] = [
   "nom": "Élite",
   "famille": "honneurs",
   "groupe": "Saison",
-  "regle": "Finir la saison parmi les 10 % meilleurs joueurs actifs du classement général (avec l'année de la saison). Badge unique, sans compteur.",
+  "regle": "Finir la saison parmi les 10 % meilleurs joueurs actifs du classement général (avec l'année de la saison). Badge unique : à partir de 2 réussites, le nombre s'affiche en dessous.",
   "astuce": "Avec 20 joueurs actifs, cela fait les 2 meilleurs, donc presque comme le Podium. Le badge prend son sens quand le site grandit : le pourcentage s'adapte tout seul.",
   "image": "68_elite"
  },

@@ -349,7 +349,7 @@ export const BADGES: BadgePalmares[] = [
   "nom": "Tour du monde",
   "famille": "fun",
   "groupe": "Familles d'équipes",
-  "regle": "Équipes maîtrisées (au moins 65 % de leurs matchs trouvés sur une saison), parmi les 32. Une fois maîtrisée, une équipe reste acquise.",
+  "regle": "Équipes maîtrisées (au moins 65 % de leurs matchs de saison régulière trouvés), parmi les 32. Le calcul se fait à la fin de la saison régulière. Une fois maîtrisée, une équipe reste acquise.",
   "seuils": [
    10,
    20,
@@ -357,7 +357,7 @@ export const BADGES: BadgePalmares[] = [
    30
   ],
   "unite": "équipes sur 32",
-  "astuce": "Une équipe est maîtrisée quand vous trouvez au moins 65 % de ses matchs sur une saison.",
+  "astuce": "Une équipe est maîtrisée quand vous trouvez au moins 65 % de ses matchs de saison régulière. Résultat connu à la fin de la saison régulière.",
   "image": "16_tour_du_monde"
  },
  {
@@ -471,7 +471,14 @@ export const BADGES: BadgePalmares[] = [
   "nom": "Pile ou face",
   "famille": "fun",
   "groupe": "Secrets",
-  "regle": "Avoir trouvé le bon résultat d'un match où les deux équipes ont presque la même cote (10 points chacune, ou très proches). Rien à voir avec les ligues. Badge unique et secret : le nombre de matchs trouvés s'affiche en dessous, toutes saisons.",
+  "regle": "Avoir trouvé le bon résultat d'un match où les deux équipes ont presque la même cote (10 points chacune, ou très proches). Rien à voir avec les ligues. Badge secret, compteur cumulé sur toutes les saisons.",
+  "seuils": [
+   3,
+   7,
+   13,
+   20
+  ],
+  "unite": "matchs trouvés",
   "secret": true,
   "saisonProchaine": true,
   "image": "29_pile_ou_face"
@@ -480,7 +487,7 @@ export const BADGES: BadgePalmares[] = [
   "nom": "Vendredi 13",
   "famille": "fun",
   "groupe": "Secrets",
-  "regle": "Avoir un pronostic pour la semaine d'un vendredi 13 (pronostic posté ce jour-là, ou modifié ce jour-là et laissé tel quel jusqu'au match). Badge unique et secret : le compteur gagne 1 point par vendredi 13, pas par match pronostiqué, cumulé sur toutes les saisons.",
+  "regle": "Trouver le bon résultat avec un pronostic posté un vendredi 13 et plus modifié ensuite. Badge unique et secret : le compteur gagne 1 point par vendredi 13, pas par match, cumulé sur toutes les saisons.",
   "secret": true,
   "astuce": "1 ou 2 par saison, parfois aucun.",
   "image": "30_vendredi_13"

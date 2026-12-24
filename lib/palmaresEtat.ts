@@ -205,11 +205,18 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
     if (jourEst(m.coup_envoi) === 'Sat') nbSamediSoir++
   })
 
-  // Tour du monde : équipes « maîtrisées » (65 % de leurs matchs trouvés sur une saison, au moins 10 matchs terminés)
+  // Tour du monde : équipes « maîtrisées » (65 % de leurs matchs de saison régulière trouvés).
+  // Une saison ne compte qu'une fois sa saison régulière terminée (semaine 18 jouée).
   const maitrisees = new Set<string>()
   const parSaisonEquipe = new Map<string, { vus: number; justes: number }>()
+  const saisonsFinies = new Set<string>()
+  parSaison.forEach((ms, sid) => {
+    const reguliers = ms.filter(m => !estPlayoffs(String(m.semaine_id)))
+    const semaine18 = reguliers.some(m => semaineParId.get(String(m.semaine_id))?.nom === 'Week 18')
+    if (semaine18 && reguliers.every(m => m.statut === 'termine')) saisonsFinies.add(sid)
+  })
   matchs.forEach(m => {
-    if (m.statut !== 'termine' || estPlayoffs(String(m.semaine_id))) return
+    if (!saisonsFinies.has(saisonDe(m)) || estPlayoffs(String(m.semaine_id))) return
     ;[m.equipe_a, m.equipe_b].forEach(eq => {
       const k = `${saisonDe(m)}|${eq}`
       const c = parSaisonEquipe.get(k) ?? { vus: 0, justes: 0 }
@@ -219,7 +226,7 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
     })
   })
   parSaisonEquipe.forEach((c, k) => {
-    if (c.vus >= 10 && c.justes / c.vus >= 0.65) maitrisees.add(k.split('|')[1])
+    if (c.justes / c.vus >= 0.65) maitrisees.add(k.split('|')[1])
   })
 
   // Pionnier : avoir joué la saison 2026
@@ -275,11 +282,13 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
     const p = prono.get(String(m.id))
     if (!p) return
     const coup = Date.parse(m.coup_envoi)
+    // Vendredi 13 : bon pronostic dont la dernière saisie date d'un vendredi 13 (donc pas modifié ensuite)
+    const derniere = p.derniere_modification ?? p.created_at
+    if (estJuste(m) && Date.parse(derniere) <= coup && estVendredi13(dateParis(derniere))) vendredis.add(dateParis(derniere))
     ;[p.created_at, p.derniere_modification ?? p.created_at].forEach(t => {
       const avant = coup - Date.parse(t)
       if (avant < 0) return // enregistré après le coup d'envoi : ne compte pas
       const jour = dateParis(t)
-      if (estVendredi13(jour)) vendredis.add(jour)
       const h = heureParis(t)
       if (h >= 2 && h < 5) noctambule = true
       if (avant <= 60000) deuxMinutes = true

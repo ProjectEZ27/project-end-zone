@@ -2,7 +2,6 @@ import { semaineSansProchainMatch } from '@/lib/semaineSuivante'
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ADMIN_ID } from '@/lib/admin'
 import UserAvatar from '@/components/UserAvatar'
 import { TbTargetArrow, TbTrendingUp, TbBallAmericanFootball, TbCalendarCheck, TbTrophy, TbCalendar, TbClock } from 'react-icons/tb'
 import { calculerClassementSaison } from '@/lib/scoring'
@@ -240,10 +239,9 @@ backgroundImage: profile.equipe_favorite
           </div>
         )}
 
-        {visiteur?.id === ADMIN_ID && visiteur.id !== profile.id && (
-          <Link href={`/palmares/${profile.id}`} style={{ display: 'block', marginTop: 16, padding: 12, background: 'rgba(224,178,58,0.08)', border: '1px dashed #e0b23a', borderRadius: 12, textDecoration: 'none', color: '#fff', textAlign: 'left' }}>
-            <div style={{ fontSize: 10, letterSpacing: 1, color: '#e0b23a', fontWeight: 800 }}>TEST · VISIBLE PAR TOI SEUL</div>
-            <div style={{ fontSize: 14, fontWeight: 800, marginTop: 2 }}>Voir son palmarès →</div>
+        {visiteur && visiteur.id !== profile.id && (
+          <Link href={`/palmares/${profile.id}`} style={{ display: 'block', marginTop: 16, padding: 12, background: 'rgba(224,178,58,0.08)', border: '1px solid #e0b23a', borderRadius: 12, textDecoration: 'none', color: '#fff', textAlign: 'left' }}>
+            <div style={{ fontSize: 14, fontWeight: 800 }}>Voir son palmarès →</div>
           </Link>
         )}
 

@@ -22,8 +22,10 @@ function src(b: BadgePalmares, niveau: number) {
   return b.seuils ? `/palmares/${b.image}_${NIVEAUX[niveau]}.webp` : `/palmares/${b.image}.webp`
 }
 
-export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; pseudo?: string }) {
-  const [mode, setMode] = useState<Mode>('reel')
+// `admin` : les boutons de contrôle (état réel, vue joueur, aperçu) ne sont proposés qu'à l'administrateur
+// `pseudo` : renseigné quand on regarde le palmarès d'un autre joueur
+export default function PalmaresAdmin({ etat, pseudo, admin = false }: { etat: EtatPalmares; pseudo?: string; admin?: boolean }) {
+  const [mode, setMode] = useState<Mode>(admin ? 'reel' : 'joueur')
   const [onglet, setOnglet] = useState(FAMILLES[0].id)
   const [choisi, setChoisi] = useState<BadgePalmares | null>(null)
 
@@ -32,13 +34,13 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
   useEffect(() => {
     const b = BADGES.find(x => x.nom === demande)
     if (!b) return
-    setMode('reel')
+    if (admin) setMode('reel')
     setOnglet(b.famille)
     setChoisi(b)
     // On retire « ?badge= » de l'adresse : une nouvelle notification pourra rouvrir la fiche
     window.history.replaceState(null, '', window.location.pathname)
     setTimeout(() => document.getElementById(`badge-${b.image}`)?.scrollIntoView({ block: 'center' }), 100)
-  }, [demande])
+  }, [demande, admin])
 
   // Fondateur : n'existe que pour son propriétaire (ni case, ni compteur pour les autres)
   const visibles = BADGES.filter(b => b.nom !== 'Fondateur' || (mode !== 'joueur' && !!etat['Fondateur']?.obtenu))
@@ -49,37 +51,37 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
 
   return (
     <div>
-      <div style={{ padding: '10px 12px', border: '1px dashed #e0b23a', borderRadius: 10, background: 'rgba(224,178,58,0.08)', color: '#e0b23a', fontSize: 12, lineHeight: 1.4 }}>
-        <strong>TEST · VISIBLE PAR TOI SEUL.</strong> {pseudo ? `Palmarès de ${pseudo} : il n’en sait rien et n’est pas prévenu.` : 'Page de validation du rendu des badges.'}
-      </div>
-
-      <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
-        {([
-          { v: 'reel', t: 'Mon état réel' },
-          { v: 'joueur', t: 'Vue d’un joueur' },
-          { v: 'apercu', t: 'Aperçu complet' },
-        ] as { v: Mode; t: string }[]).map(o => (
-          <button
-            key={o.v}
-            onClick={() => setMode(o.v)}
-            style={{
-              flex: 1, padding: '9px 8px', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-              border: '1px solid ' + (mode === o.v ? '#2ea866' : '#33415a'),
-              background: mode === o.v ? 'rgba(46,168,102,0.15)' : '#16233F',
-              color: mode === o.v ? '#fff' : '#9fb0cc',
-            }}
-          >
-            {o.t}
-          </button>
-        ))}
-      </div>
-      <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 6, lineHeight: 1.4 }}>
-        {mode === 'joueur'
-          ? 'Ce qu’un joueur verra : secrets sans explication, pas de badge Fondateur, « Bientôt » pour les badges pas encore calculés.'
-          : mode === 'reel'
-          ? `Ce que ${pseudo ?? 'tu'} ${pseudo ? 'aurait' : 'aurais'} aujourd’hui, d’après ${pseudo ? 'ses' : 'tes'} vrais pronostics. Les badges marqués « non calculé » ne peuvent pas encore être évalués : ils apparaissent grisés.`
-          : 'Tous les badges en couleur, secrets révélés, pour juger le visuel.'}
-      </div>
+      {admin && (
+        <>
+        <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
+          {([
+            { v: 'reel', t: 'Mon état réel' },
+            { v: 'joueur', t: 'Vue d’un joueur' },
+            { v: 'apercu', t: 'Aperçu complet' },
+          ] as { v: Mode; t: string }[]).map(o => (
+            <button
+              key={o.v}
+              onClick={() => setMode(o.v)}
+              style={{
+                flex: 1, padding: '9px 8px', borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: 'pointer',
+                border: '1px solid ' + (mode === o.v ? '#2ea866' : '#33415a'),
+                background: mode === o.v ? 'rgba(46,168,102,0.15)' : '#16233F',
+                color: mode === o.v ? '#fff' : '#9fb0cc',
+              }}
+            >
+              {o.t}
+            </button>
+          ))}
+        </div>
+        <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 6, lineHeight: 1.4 }}>
+          {mode === 'joueur'
+            ? 'Ce qu’un joueur verra : secrets sans explication, pas de badge Fondateur, « Bientôt » pour les badges pas encore calculés.'
+            : mode === 'reel'
+            ? `Ce que ${pseudo ?? 'tu'} ${pseudo ? 'aurait' : 'aurais'} aujourd’hui, d’après ${pseudo ? 'ses' : 'tes'} vrais pronostics. Les badges marqués « non calculé » ne peuvent pas encore être évalués : ils apparaissent grisés.`
+            : 'Tous les badges en couleur, secrets révélés, pour juger le visuel.'}
+        </div>
+        </>
+      )}
 
       <div style={{ display: 'flex', gap: 4, marginTop: 14, borderBottom: '1px solid #33415a' }}>
         {FAMILLES.map(f => {
@@ -141,7 +143,7 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
                   aria-label={b.nom}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <img draggable={false}
                     src={src(b, imgNiveau)}
                     alt=""
                     loading="lazy"
@@ -169,7 +171,7 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
             onClick={e => e.stopPropagation()}
             style={{ width: '100%', maxWidth: 520, maxHeight: '85vh', overflowY: 'auto', background: '#0f1a30', borderTop: '1px solid #33415a', borderRadius: '16px 16px 0 0', padding: '16px 16px 28px' }}
           >
-            <Detail b={choisi} mode={mode} etat={etat} fermer={() => setChoisi(null)} />
+            <Detail b={choisi} mode={mode} etat={etat} autre={!!pseudo && !admin} fermer={() => setChoisi(null)} />
           </div>
         </div>
       )}
@@ -177,7 +179,7 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
   )
 }
 
-function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat: EtatPalmares; fermer: () => void }) {
+function Detail({ b, mode, etat, autre, fermer }: { b: BadgePalmares; mode: Mode; etat: EtatPalmares; autre: boolean; fermer: () => void }) {
   const reel = mode !== 'apercu'
   const niv = niveauAtteint(b, etat)
   const e = etat[b.nom]
@@ -193,14 +195,14 @@ function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat:
         <>
           {/* Secret pas encore obtenu : le visuel grisé et le nom, sans aucune explication */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src(b, 0)} alt={b.nom} style={{ width: 170, height: 170, objectFit: 'contain', filter: GRIS }} />
+          <img draggable={false} src={src(b, 0)} alt={b.nom} style={{ width: 170, height: 170, objectFit: 'contain', filter: GRIS }} />
           <div style={{ fontSize: 19, fontWeight: 800, marginTop: 4 }}>{b.nom}</div>
           <div style={{ fontSize: 11, color: '#e0b23a', marginTop: 2 }}>Badge secret</div>
         </>
       ) : (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src(b, palier)} alt={b.nom} style={{ width: 170, height: 170, objectFit: 'contain', filter: gris ? GRIS : 'none' }} />
+          <img draggable={false} src={src(b, palier)} alt={b.nom} style={{ width: 170, height: 170, objectFit: 'contain', filter: gris ? GRIS : 'none' }} />
           <div style={{ fontSize: 19, fontWeight: 800, marginTop: 4 }}>{b.nom}</div>
           {b.secret && <div style={{ fontSize: 11, color: '#e0b23a', marginTop: 2 }}>Badge secret{reel ? '' : ' (révélé pour toi)'}</div>}
           {b.saisonProchaine && <div style={{ fontSize: 11, color: '#8fd4e8', marginTop: 2 }}>Saison prochaine (barème des cotes)</div>}
@@ -233,7 +235,8 @@ function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat:
               <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 4 }}>Prochain niveau : {compte}/{prochain}</div>
             </div>
           )}
-          <p style={{ fontSize: 13, color: '#cdd7e8', lineHeight: 1.5, textAlign: 'left', margin: '12px 0 0' }}>{b.regle}</p>
+          {/* Sur le palmarès d'un autre joueur, un badge secret ne dévoile pas sa règle */}
+          {!(autre && b.secret) && <p style={{ fontSize: 13, color: '#cdd7e8', lineHeight: 1.5, textAlign: 'left', margin: '12px 0 0' }}>{b.regle}</p>}
           {b.seuils && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginTop: 14 }}>
               {b.seuils.map((s, i) => {
@@ -242,7 +245,7 @@ function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat:
                 return (
                   <div key={i} style={{ background: '#16233F', border: '0.5px solid ' + (fait ? '#2ea866' : '#33415a'), borderRadius: 10, padding: '6px 2px' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src(b, i)} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', filter: g ? GRIS : 'none' }} />
+                    <img draggable={false} src={src(b, i)} alt="" style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', filter: g ? GRIS : 'none' }} />
                     <div style={{ fontSize: 10, fontWeight: 800, color: COULEURS_NIVEAUX[i] }}>{NOMS_NIVEAUX[i]}</div>
                     <div style={{ fontSize: 13, fontWeight: 800 }}>{s}</div>
                   </div>
@@ -251,7 +254,7 @@ function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat:
             </div>
           )}
           {b.seuils && b.unite && <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 6 }}>Compteur : {b.unite}</div>}
-          {b.astuce && <p style={{ fontSize: 12, color: '#7a8aa5', lineHeight: 1.45, textAlign: 'left', marginTop: 12 }}>{b.astuce}</p>}
+          {b.astuce && !(autre && b.secret) && <p style={{ fontSize: 12, color: '#7a8aa5', lineHeight: 1.45, textAlign: 'left', marginTop: 12 }}>{b.astuce}</p>}
         </>
       )}
       <button onClick={fermer} style={{ marginTop: 16, padding: '10px 28px', borderRadius: 10, border: '1px solid #33415a', background: '#16233F', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>Fermer</button>

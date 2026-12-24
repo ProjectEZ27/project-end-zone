@@ -302,12 +302,13 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
   parSemaine.forEach((ms, semId) => {
     if (ms.length === 0 || !ms.every(m => choix.has(String(m.id)))) return
     const tries = [...ms].sort((a, b) => Date.parse(a.coup_envoi) - Date.parse(b.coup_envoi))
+    // Fumble et Lève-tôt : saison régulière uniquement
+    if (estPlayoffs(semId)) return
     if (ms.length >= 10 && ms.every(m => m.statut === 'termine')) {
       const rates = tries.filter(m => !estJuste(m))
       const seuil = Date.parse(tries[tries.length - 2].coup_envoi)
       if (rates.length === 1 && Date.parse(rates[0].coup_envoi) >= seuil) fumble++
     }
-    if (estPlayoffs(semId)) return
     // Le mardi qui précède le premier match de la semaine
     let mardi = ajouterJours(dateEst(tries[0].coup_envoi), -1)
     while (new Date(mardi + 'T12:00:00Z').getUTCDay() !== 2) mardi = ajouterJours(mardi, -1)

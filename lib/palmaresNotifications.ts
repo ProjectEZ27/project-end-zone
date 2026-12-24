@@ -1,7 +1,6 @@
-// Notification « Badge débloqué » : réservée pour l'instant à l'administrateur (phase de test).
+// Notifications de badges, pour tous les joueurs.
 // Mémoire des badges déjà vus : rangée dans les informations du compte (aucune table à créer).
-import { createClient } from '@supabase/supabase-js'
-import { ADMIN_ID } from '@/lib/admin'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { creerNotification } from '@/lib/notifications'
 import { calculerEtatPalmares, type EtatPalmares } from '@/lib/palmaresEtat'
 import { BADGES, NOMS_NIVEAUX } from '@/lib/palmaresBadges'
@@ -13,30 +12,44 @@ function niveau(nom: string, seuils: number[] | undefined, etat: EtatPalmares): 
   return e.obtenu ? 1 : 0
 }
 
-/** Compare l'état actuel aux badges déjà vus et prévient l'admin pour chaque badge ou niveau nouveau. Renvoie le nombre de notifications. */
-export async function notifierBadgesAdmin(): Promise<number> {
+/** Vérifie les badges de tous les joueurs, par petits groupes. Renvoie le nombre de notifications. */
+export async function notifierBadges(): Promise<number> {
+  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
+  const { data } = await supabase.from('profiles').select('id').limit(10000)
+  const ids = (data ?? []).map(p => p.id as string)
+  let total = 0
+  for (let i = 0; i < ids.length; i += 5) {
+    const lot = await Promise.all(ids.slice(i, i + 5).map(id => notifierJoueur(supabase, id)))
+    total += lot.reduce((s, n) => s + n, 0)
+  }
+  return total
+}
+
+/** Compare l'état actuel aux badges déjà vus et prévient le joueur pour chaque badge ou niveau nouveau. */
+async function notifierJoueur(supabase: SupabaseClient, userId: string): Promise<number> {
   try {
-    const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
-    const etat = await calculerEtatPalmares(supabase, ADMIN_ID)
+    const etat = await calculerEtatPalmares(supabase, userId)
     const maintenant: Record<string, number> = {}
     BADGES.forEach(b => { maintenant[b.nom] = niveau(b.nom, b.seuils, etat) })
 
-    const { data: u } = await supabase.auth.admin.getUserById(ADMIN_ID)
+    const { data: u } = await supabase.auth.admin.getUserById(userId)
     const meta = (u?.user?.user_metadata ?? {}) as Record<string, unknown>
     const vus = meta.badges_vus as Record<string, number> | undefined
 
-    // Premier passage : on retient ce que tu as déjà, sans te noyer de notifications
+    // Premier passage : un seul message pour les badges déjà acquis, pas un par badge
     if (!vus) {
-      await supabase.auth.admin.updateUserById(ADMIN_ID, { user_metadata: { ...meta, badges_vus: maintenant } })
-      const deja = Object.values(maintenant).filter(n => n > 0).length
-      await creerNotification({
-        userId: ADMIN_ID,
-        type: 'badge',
-        titre: 'Suivi des badges activé',
-        message: `Tu as déjà ${deja} badge${deja > 1 ? 's' : ''}. Tu seras prévenu à chaque nouveau badge ou niveau.`,
-        lien: '/palmares',
-        cle: 'badges-suivi-active',
-      })
+      await supabase.auth.admin.updateUserById(userId, { user_metadata: { ...meta, badges_vus: maintenant } })
+      if (Object.values(maintenant).some(n => n > 0)) {
+        await creerNotification({
+          userId,
+          type: 'badge',
+          titre: 'Les badges sont arrivés !',
+          message: 'Va voir tes badges déjà débloqués.',
+          lien: '/palmares',
+          cle: 'badges-bienvenue',
+        })
+        return 1
+      }
       return 0
     }
 
@@ -47,7 +60,7 @@ export async function notifierBadgesAdmin(): Promise<number> {
       if (n > (vus[b.nom] ?? 0)) {
         const libelle = b.seuils ? `${b.nom} · niveau ${NOMS_NIVEAUX[n - 1]}` : b.nom
         await creerNotification({
-          userId: ADMIN_ID,
+          userId,
           type: 'badge',
           titre: `Badge débloqué : ${libelle}`,
           message: 'Félicitations ! Touche pour voir ton badge.',
@@ -60,7 +73,7 @@ export async function notifierBadgesAdmin(): Promise<number> {
       }
     }
     if (envoyees > 0) {
-      await supabase.auth.admin.updateUserById(ADMIN_ID, { user_metadata: { ...meta, badges_vus: maj } })
+      await supabase.auth.admin.updateUserById(userId, { user_metadata: { ...meta, badges_vus: maj } })
     }
     return envoyees
   } catch (e) {

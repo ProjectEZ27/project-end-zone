@@ -184,7 +184,7 @@ export const BADGES: BadgePalmares[] = [
    20
   ],
   "unite": "semaines solides",
-  "astuce": "Un joueur à 67 % réussit environ 3 semaines solides par saison : Platine à 20 demande plusieurs saisons. À confirmer, ou badge unique avec compteur.",
+  "astuce": "Un joueur à 67 % réussit environ 3 semaines solides par saison : Platine à 20 demande plusieurs saisons.",
   "image": "08_solide"
  },
  {
@@ -327,7 +327,7 @@ export const BADGES: BadgePalmares[] = [
    22
   ],
   "unite": "semaines sans faute",
-  "astuce": "Environ 4 semaines sans faute par saison à 67 % de réussite : Platine demande environ 5 saisons et demie, un badge long à obtenir voulu comme ça.",
+  "astuce": "Environ 4 semaines sans faute par saison à 67 % de réussite : Platine demande environ 5 saisons et demie.",
   "image": "57_roi_de_la_jungle"
  },
  {
@@ -342,14 +342,14 @@ export const BADGES: BadgePalmares[] = [
    16
   ],
   "unite": "semaines sans faute",
-  "astuce": "Environ 3 semaines sans faute par saison à 67 % de réussite : Platine demande environ 5 saisons, un badge long à obtenir voulu comme ça.",
+  "astuce": "Environ 3 semaines sans faute par saison à 67 % de réussite : Platine demande environ 5 saisons.",
   "image": "58_voliere"
  },
  {
   "nom": "Tour du monde",
   "famille": "fun",
   "groupe": "Familles d'équipes",
-  "regle": "Équipes maîtrisées (au moins 65 % de leurs matchs trouvés sur une saison), parmi les 32. Une fois maîtrisée, une équipe reste acquise. Niveau Émeraude secret à 32 équipes : invisible pour les joueurs, il se débloque tout seul.",
+  "regle": "Équipes maîtrisées (au moins 65 % de leurs matchs trouvés sur une saison), parmi les 32. Une fois maîtrisée, une équipe reste acquise.",
   "seuils": [
    10,
    20,
@@ -357,7 +357,7 @@ export const BADGES: BadgePalmares[] = [
    30
   ],
   "unite": "équipes sur 32",
-  "astuce": "Seuils inchangés mais équipe maîtrisée à 65 % : c'est plus dur qu'avec 60 %, à revoir après une saison de données. Les 32 sont quasi impossibles : c'est le futur niveau Émeraude, caché.",
+  "astuce": "Une équipe est maîtrisée quand vous trouvez au moins 65 % de ses matchs sur une saison.",
   "image": "16_tour_du_monde"
  },
  {
@@ -412,15 +412,15 @@ export const BADGES: BadgePalmares[] = [
   "nom": "Réveillon",
   "famille": "fun",
   "groupe": "Calendrier",
-  "regle": "Avoir trouvé au moins un match joué le 31 décembre ou le 1er janvier. Un seul badge : le nombre de matchs trouvés s'affiche en dessous, toutes saisons. À confirmer.",
-  "astuce": "Dépend du calendrier : certaines années il y a plusieurs matchs ces jours-là, d'autres années aucun. À vérifier sur les prochains calendriers.",
+  "regle": "Avoir trouvé au moins un match joué le 31 décembre ou le 1er janvier. Un seul badge : le nombre de matchs trouvés s'affiche en dessous, toutes saisons.",
+  "astuce": "Dépend du calendrier : certaines années il y a plusieurs matchs ces jours-là, d'autres années aucun.",
   "image": "66_reveillon"
  },
  {
   "nom": "Premier choix de draft",
   "famille": "fun",
   "groupe": "Pour rire",
-  "regle": "Finir parmi les 10 % derniers joueurs actifs du classement général d'une semaine (90 % des joueurs actifs sont devant vous). Badge unique : le nombre de fois s'affiche en dessous. À confirmer. Idée à part : un badge du même genre dans les ligues (le dernier de la ligue), visible seulement par les membres de la ligue.",
+  "regle": "Finir parmi les 10 % derniers joueurs actifs du classement général d'une semaine (90 % des joueurs actifs sont devant vous). Badge unique : le nombre de fois s'affiche en dessous.",
   "astuce": "Avec 20 joueurs actifs, cela fait les 2 derniers de la semaine. Le pourcentage s'adapte tout seul quand le site grandit.",
   "image": "65_premier_choix"
  },
@@ -430,7 +430,6 @@ export const BADGES: BadgePalmares[] = [
   "groupe": "Pour rire",
   "regle": "Avoir changé son pronostic avant le coup d'envoi sur plus de la moitié des matchs d'une même semaine (chaque match compte une seule fois, même si on change 6 fois d'avis sur lui). Badge unique et secret, sans compteur.",
   "secret": true,
-  "astuce": "À confirmer : dépend de la possibilité de modifier un pronostic.",
   "image": "24_girouette"
  },
  {
@@ -474,7 +473,6 @@ export const BADGES: BadgePalmares[] = [
   "groupe": "Secrets",
   "regle": "Avoir trouvé le bon résultat d'un match où les deux équipes ont presque la même cote (10 points chacune, ou très proches). Rien à voir avec les ligues. Badge unique et secret : le nombre de matchs trouvés s'affiche en dessous, toutes saisons.",
   "secret": true,
-  "astuce": "Dépend du nouveau barème des cotes de 2027 : on ne sait pas encore combien de matchs auront deux équipes à 10 points.",
   "saisonProchaine": true,
   "image": "29_pile_ou_face"
  },

@@ -96,9 +96,6 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
     if (nom === 'Super Bowl') finale += ms.filter(m => choix.has(String(m.id))).length
   })
 
-  // Playoffs : tous les matchs des 4 tours pronostiqués
-  const matchsPlayoffs = matchs.filter(m => estPlayoffs(String(m.semaine_id)))
-  playoffsComplets = matchsPlayoffs.length > 0 && matchsPlayoffs.every(m => choix.has(String(m.id)))
 
   // Soirée d'ouverture : premier match de chaque saison
   let ouverture = false
@@ -106,6 +103,13 @@ export async function calculerEtatPalmares(supabase: SupabaseClient, userId: str
   matchs.forEach(m => {
     const sid = String(semaineParId.get(String(m.semaine_id))?.saison_id ?? '?')
     parSaison.set(sid, [...(parSaison.get(sid) ?? []), m])
+  })
+  // Playoffs : tous les matchs des 4 tours d'une même saison pronostiqués.
+  // La saison ne compte qu'une fois le Super Bowl créé, sinon le badge tomberait dès le premier tour.
+  parSaison.forEach(ms => {
+    const po = ms.filter(m => estPlayoffs(String(m.semaine_id)))
+    const superBowl = po.some(m => semaineParId.get(String(m.semaine_id))?.nom === 'Super Bowl')
+    if (superBowl && po.every(m => choix.has(String(m.id)))) playoffsComplets = true
   })
   parSaison.forEach(ms => {
     const premier = [...ms].sort((a, b) => +new Date(a.coup_envoi) - +new Date(b.coup_envoi))[0]

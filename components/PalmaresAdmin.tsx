@@ -7,7 +7,7 @@ import type { EtatPalmares } from '@/lib/palmaresEtat'
 const COULEURS_NIVEAUX = ['#b8743a', '#b9bfcc', '#e0b23a', '#8fd4e8']
 const GRIS = 'grayscale(1) brightness(0.55)'
 
-type Mode = 'apercu' | 'reel'
+type Mode = 'apercu' | 'reel' | 'joueur'
 
 function niveauAtteint(b: BadgePalmares, etat: EtatPalmares): number {
   // 0 = pas obtenu, 1..4 = Bronze..Platine ; pour un badge unique, 1 = obtenu
@@ -26,8 +26,10 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
   const [onglet, setOnglet] = useState(FAMILLES[0].id)
   const [choisi, setChoisi] = useState<BadgePalmares | null>(null)
 
+  // Fondateur : n'existe que pour son propriétaire (ni case, ni compteur pour les autres)
+  const visibles = BADGES.filter(b => b.nom !== 'Fondateur' || (mode !== 'joueur' && !!etat['Fondateur']?.obtenu))
   const famille = FAMILLES.find(f => f.id === onglet)!
-  const liste = BADGES.filter(b => b.famille === onglet)
+  const liste = visibles.filter(b => b.famille === onglet)
   const groupes = Array.from(new Set(liste.map(b => b.groupe)))
   const calcule = (b: BadgePalmares) => !!etat[b.nom]
 
@@ -40,6 +42,7 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
       <div style={{ display: 'flex', gap: 6, marginTop: 12 }}>
         {([
           { v: 'reel', t: 'Mon état réel' },
+          { v: 'joueur', t: 'Vue d’un joueur' },
           { v: 'apercu', t: 'Aperçu complet' },
         ] as { v: Mode; t: string }[]).map(o => (
           <button
@@ -57,14 +60,16 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
         ))}
       </div>
       <div style={{ fontSize: 11, color: '#7a8aa5', marginTop: 6, lineHeight: 1.4 }}>
-        {mode === 'reel'
+        {mode === 'joueur'
+          ? 'Ce qu’un joueur verra : secrets sans explication, pas de badge Fondateur, « Bientôt » pour les badges pas encore calculés.'
+          : mode === 'reel'
           ? `Ce que ${pseudo ?? 'tu'} ${pseudo ? 'aurait' : 'aurais'} aujourd’hui, d’après ${pseudo ? 'ses' : 'tes'} vrais pronostics. Les badges marqués « non calculé » ne peuvent pas encore être évalués : ils apparaissent grisés.`
           : 'Tous les badges en couleur, secrets révélés, pour juger le visuel.'}
       </div>
 
       <div style={{ display: 'flex', gap: 4, marginTop: 14, borderBottom: '1px solid #33415a' }}>
         {FAMILLES.map(f => {
-          const l = BADGES.filter(b => b.famille === f.id)
+          const l = visibles.filter(b => b.famille === f.id)
           const gagnes = l.filter(b => niveauAtteint(b, etat) > 0).length
           const actif = onglet === f.id
           return (
@@ -79,7 +84,7 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
             >
               {f.nom}
               <div style={{ fontSize: 10, fontWeight: 600, color: actif ? '#9fb0cc' : '#5d6c86', marginTop: 2 }}>
-                {mode === 'reel' ? `${gagnes}/${l.length}` : l.length}
+                {mode !== 'apercu' ? `${gagnes}/${l.length}` : l.length}
               </div>
             </button>
           )
@@ -94,7 +99,7 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
             {liste.filter(b => b.groupe === g).map(b => {
               const niv = niveauAtteint(b, etat)
-              const reel = mode === 'reel'
+              const reel = mode !== 'apercu'
               const obtenu = !reel || niv > 0
               const cache = reel && b.secret && niv === 0
               const e = etat[b.nom]
@@ -107,28 +112,25 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
               } else if (reel && b.seuils && calcule(b)) {
                 pastille = `${e?.compte ?? 0}/${b.seuils[0]}`
               } else if (reel && !calcule(b)) {
-                pastille = 'non calculé'
+                pastille = mode === 'joueur' ? 'Bientôt' : 'non calculé'
               }
+              if (cache) pastille = 'Secret'
               return (
                 <button
                   key={b.nom}
                   onClick={() => setChoisi(b)}
                   style={{ background: '#16233F', border: '0.5px solid #33415a', borderRadius: 12, padding: '8px 4px 6px', cursor: 'pointer', color: '#fff', textAlign: 'center' }}
-                  aria-label={cache ? 'Badge secret' : b.nom}
+                  aria-label={b.nom}
                 >
-                  {cache ? (
-                    <div style={{ width: '100%', aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 34, fontWeight: 800, color: '#33415a' }}>?</div>
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={src(b, imgNiveau)}
-                      alt=""
-                      loading="lazy"
-                      style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', filter: obtenu ? 'none' : GRIS, opacity: obtenu ? 1 : 0.8 }}
-                    />
-                  )}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={src(b, imgNiveau)}
+                    alt=""
+                    loading="lazy"
+                    style={{ width: '100%', aspectRatio: '1', objectFit: 'contain', filter: obtenu ? 'none' : GRIS, opacity: obtenu ? 1 : 0.8 }}
+                  />
                   <div style={{ fontSize: 11, fontWeight: 700, marginTop: 2, lineHeight: 1.2, minHeight: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {cache ? 'Secret' : b.nom}
+                    {b.nom}
                   </div>
                   <div style={{ fontSize: 10, fontWeight: 700, minHeight: 14, color: reel && niv > 0 ? (b.seuils ? COULEURS_NIVEAUX[niv - 1] : '#2ea866') : '#7a8aa5' }}>
                     {pastille}
@@ -158,7 +160,7 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
 }
 
 function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat: EtatPalmares; fermer: () => void }) {
-  const reel = mode === 'reel'
+  const reel = mode !== 'apercu'
   const niv = niveauAtteint(b, etat)
   const e = etat[b.nom]
   const calcule = !!e
@@ -171,9 +173,11 @@ function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat:
     <div style={{ textAlign: 'center' }}>
       {cache ? (
         <>
-          <div style={{ fontSize: 64, fontWeight: 800, color: '#33415a' }}>?</div>
-          <div style={{ fontSize: 18, fontWeight: 800 }}>Badge secret</div>
-          <p style={{ fontSize: 13, color: '#9fb0cc', lineHeight: 1.45 }}>Personne ne te dit comment l’obtenir : à toi de chercher.</p>
+          {/* Secret pas encore obtenu : le visuel grisé et le nom, sans aucune explication */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src(b, 0)} alt={b.nom} style={{ width: 170, height: 170, objectFit: 'contain', filter: GRIS }} />
+          <div style={{ fontSize: 19, fontWeight: 800, marginTop: 4 }}>{b.nom}</div>
+          <div style={{ fontSize: 11, color: '#e0b23a', marginTop: 2 }}>Badge secret</div>
         </>
       ) : (
         <>
@@ -185,7 +189,7 @@ function Detail({ b, mode, etat, fermer }: { b: BadgePalmares; mode: Mode; etat:
           {reel && (
             <div style={{ marginTop: 8, fontSize: 13, fontWeight: 700, color: !calcule ? '#7a8aa5' : niv > 0 ? '#2ea866' : '#9fb0cc' }}>
               {!calcule
-                ? 'Pas encore calculé pour ce badge'
+                ? (mode === 'joueur' ? 'Bientôt' : 'Pas encore calculé pour ce badge')
                 : b.seuils
                   ? niv > 0
                     ? `Niveau ${NOMS_NIVEAUX[niv - 1]} obtenu · ${compte} au compteur`

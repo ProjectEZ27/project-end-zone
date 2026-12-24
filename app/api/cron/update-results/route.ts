@@ -68,11 +68,8 @@ export async function GET(request: Request) {
     console.error('[tribunal] notification échouée :', e)
   }
 
-  // Badges débloqués : notification réservée à l'admin (test). Vérifié après chaque résultat validé,
-  // ou à la demande avec ?badges=1 (utile pour le tout premier passage).
-  let badgesNotifies = 0
-  if (miseAJourTotal > 0 || new URL(request.url).searchParams.get('badges') === '1') {
-    badgesNotifies = await notifierBadgesAdmin()
-  }
+  // Badges débloqués : notification réservée à l'admin (test). Vérifié à chaque passage (toutes les 10 minutes),
+  // pour ne pas attendre un résultat de match (Fiche joueur, Esprit d'équipe, Premier pronostic…).
+  const badgesNotifies = await notifierBadgesAdmin()
   return NextResponse.json({ miseAJourTotal, playoffs, tribunalNotifies, badgesNotifies, resultats })
 }

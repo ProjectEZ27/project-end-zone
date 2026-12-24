@@ -1,21 +1,3 @@
 .liste { margin-top: 20px; text-align: center; }
 .dates { font-size: 13px; color: #d5deee; }
-.conf { margin: 14px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
-.carte { position: relative; height: 112px; margin-top: 10px; border-radius: 10px; overflow: hidden; background: #0a0e1a;
-  border: 2px solid rgba(255, 255, 255, 0.08); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
-.moitie { position: absolute; top: 0; bottom: 0; width: 53%; box-sizing: border-box; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; }
-.gauche { left: 0; padding-right: 8%; clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
-.droite { right: 0; padding-left: 8%; clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%); }
-.afc.gauche { background: linear-gradient(135deg, #7a1220 40%, #2a0a10); }
-.afc.droite { background: linear-gradient(225deg, #7a1220 40%, #2a0a10); }
-.nfc.gauche { background: linear-gradient(135deg, #123f8c 40%, #08152e); }
-.nfc.droite { background: linear-gradient(225deg, #123f8c 40%, #08152e); }
-.or.gauche { background: linear-gradient(135deg, #3a3320 40%, #14100a); }
-.or.droite { background: linear-gradient(225deg, #3a3320 40%, #14100a); }
-.code { font-size: 42px; font-weight: 900; letter-spacing: 3px; line-height: 1; color: rgba(255, 255, 255, 0.85); }
-.nom { margin-top: 6px; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: rgba(255, 255, 255, 0.72); }
-.vs { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 32px; height: 32px; line-height: 30px;
-  border-radius: 50%; border: 1px solid #44506e; background: #0a0e1a; font-size: 13px; font-weight: 900; z-index: 3; }
-.attente { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px;
-  white-space: nowrap; padding: 2px 9px; border-radius: 10px; border: 1px solid #44506e; background: #0a0e1a; font-size: 10px; z-index: 3; }
+.conf { margin: 16px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 2px; }

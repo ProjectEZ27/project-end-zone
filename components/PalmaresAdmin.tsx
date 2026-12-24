@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { BADGES, FAMILLES, NIVEAUX, NOMS_NIVEAUX, type BadgePalmares } from '@/lib/palmaresBadges'
 import type { EtatPalmares } from '@/lib/palmaresEtat'
 
@@ -25,6 +26,19 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
   const [mode, setMode] = useState<Mode>('reel')
   const [onglet, setOnglet] = useState(FAMILLES[0].id)
   const [choisi, setChoisi] = useState<BadgePalmares | null>(null)
+
+  // Arrivée depuis une notification (/palmares?badge=Nom) : bon onglet, badge au centre et fiche ouverte
+  const demande = useSearchParams().get('badge')
+  useEffect(() => {
+    const b = BADGES.find(x => x.nom === demande)
+    if (!b) return
+    setMode('reel')
+    setOnglet(b.famille)
+    setChoisi(b)
+    // On retire « ?badge= » de l'adresse : une nouvelle notification pourra rouvrir la fiche
+    window.history.replaceState(null, '', window.location.pathname)
+    setTimeout(() => document.getElementById(`badge-${b.image}`)?.scrollIntoView({ block: 'center' }), 100)
+  }, [demande])
 
   // Fondateur : n'existe que pour son propriétaire (ni case, ni compteur pour les autres)
   const visibles = BADGES.filter(b => b.nom !== 'Fondateur' || (mode !== 'joueur' && !!etat['Fondateur']?.obtenu))
@@ -121,6 +135,7 @@ export default function PalmaresAdmin({ etat, pseudo }: { etat: EtatPalmares; ps
               return (
                 <button
                   key={b.nom}
+                  id={`badge-${b.image}`}
                   onClick={() => setChoisi(b)}
                   style={{ background: '#16233F', border: '0.5px solid #33415a', borderRadius: 12, padding: '8px 4px 6px', cursor: 'pointer', color: '#fff', textAlign: 'center' }}
                   aria-label={b.nom}

@@ -50,8 +50,9 @@ export async function notifierBadgesAdmin(): Promise<number> {
           userId: ADMIN_ID,
           type: 'badge',
           titre: `Badge débloqué : ${libelle}`,
-          message: 'Félicitations ! Touche pour voir ton palmarès.',
-          lien: '/palmares',
+          message: 'Félicitations ! Touche pour voir ton badge.',
+          // Ouvre directement la fiche du badge
+          lien: `/palmares?badge=${encodeURIComponent(b.nom)}`,
           cle: `badge-${b.nom}-${n}`,
         })
         maj[b.nom] = n
